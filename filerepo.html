@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Staffbase brand color via ?brand= URL param (sb-brand-url-param) -->
+<script>(function(){try{var b=new URLSearchParams(location.search).get('brand');if(b&&/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(b)){document.documentElement.style.setProperty('--sb-brand',b);}}catch(e){}})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="widget-name" content="Document Library (EN)">
+    <meta name="widget-description" content="Enterprise document management system with categories, search and detail views">
+    <meta name="widget-tags" content="File Management">
+    <title>Document Library</title>
+    <style>
+        :root {
+            color-scheme: only light;
+            --primary: var(--sb-brand, #1a5276);
+            --primary-light: #d4e6f1;
+            --primary-hover: #154360;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #1f2937;
+            --text-light: #6b7280;
+            --bg: #ffffff;
+            --bg-gray: #f1f4f8;
+            --border: #dde3ea;
+            --accent: #2e86c1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-gray);
+            color: var(--text);
+        }
+
+        /* Top bar */
+        .topbar {
+            background: var(--primary);
+            color: white;
+            padding: 0.875rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 0.75rem; }
+        .topbar-logo {
+            width: 28px; height: 28px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 0.75rem;
+        }
+        .topbar-title { font-weight: 600; font-size: 0.95rem; letter-spacing: 0.2px; }
+        .topbar-sub { font-size: 0.75rem; opacity: 0.75; }
+        .topbar-actions { display: flex; gap: 0.5rem; }
+        .topbar-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: white;
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .topbar-btn:hover { background: rgba(255,255,255,0.25); }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            padding: 0.625rem 1.25rem;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--text-light);
+            display: flex; align-items: center; gap: 0.375rem;
+        }
+        .breadcrumb a { color: var(--accent); text-decoration: none; cursor: pointer; }
+        .breadcrumb a:hover { text-decoration: underline; }
+        .breadcrumb-sep { color: var(--border); }
+
+        /* Toolbar */
+        .toolbar {
+            padding: 0.75rem 1.25rem;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+        }
+        .search-box { flex: 1; min-width: 200px; position: relative; }
+        .search-box input {
+            width: 100%;
+            padding: 0.5rem 0.75rem 0.5rem 2rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background: var(--bg-gray);
+            color: var(--text);
+            transition: border-color 0.2s;
+        }
+        .search-box input:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+        .search-icon {
+            position: absolute; left: 0.6rem; top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light); font-size: 0.8rem;
+        }
+        .toolbar-group { display: flex; gap: 0.25rem; }
+        .toolbar-btn {
+            padding: 0.45rem 0.7rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .toolbar-btn:hover { background: var(--bg-gray); }
+        .toolbar-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Category filter chips */
+        .filter-bar {
+            padding: 0.5rem 1.25rem;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            display: flex; gap: 0.375rem; flex-wrap: wrap; align-items: center;
+        }
+        .filter-label {
+            font-size: 0.75rem; color: var(--text-light); font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px; margin-right: 0.25rem;
+        }
+        .filter-chip {
+            padding: 0.3rem 0.65rem;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--bg);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            color: var(--text);
+        }
+        .filter-chip:hover { background: var(--bg-gray); }
+        .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .filter-count { font-size: 0.65rem; opacity: 0.7; margin-left: 0.2rem; }
+
+        /* Mobile filter dropdown (hidden on desktop) */
+        .filter-dropdown { display: none; }
+        .filter-select {
+            width: 100%;
+            padding: 0.55rem 2rem 0.55rem 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: var(--bg);
+            color: var(--text);
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .filter-select:focus { outline: none; border-color: var(--accent); }
+
+        /* Inline mobile category (shown beneath doc name on small screens) */
+        .doc-cat-inline { display: none; margin-top: 0.2rem; }
+        .doc-cat-inline .cat-badge { font-size: 0.6rem; padding: 0.1rem 0.4rem; }
+
+        /* Stats bar */
+        .stats-bar {
+            padding: 0.5rem 1.25rem;
+            background: var(--bg-gray);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.78rem;
+            color: var(--text-light);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .stats-bar strong { color: var(--text); }
+
+        .content { padding: 0; }
+
+        /* Table */
+        .doc-table { width: 100%; border-collapse: collapse; }
+        .doc-table th {
+            text-align: left;
+            padding: 0.6rem 1rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+            background: var(--bg-gray);
+            border-bottom: 2px solid var(--border);
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .doc-table th:hover { color: var(--text); }
+        .doc-table th .sort-indicator { margin-left: 0.25rem; font-size: 0.6rem; }
+        .doc-table td {
+            padding: 0.625rem 1rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+            background: var(--bg);
+            vertical-align: middle;
+        }
+        .doc-table tr:hover td { background: var(--primary-light); }
+        .doc-table tr { cursor: pointer; }
+
+        /* File icon + name */
+        .doc-name-cell { display: flex; align-items: center; gap: 0.6rem; }
+        .file-icon {
+            width: 30px; height: 36px;
+            border-radius: 3px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.55rem; font-weight: 700; color: white;
+            flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .file-icon.pdf { background: #dc3545; }
+        .file-icon.docx { background: #2b579a; }
+        .file-icon.xlsx { background: #217346; }
+        .file-icon.pptx { background: #d24726; }
+        .file-icon.dwg { background: #e8a317; }
+        .file-icon.msg { background: #0078d4; }
+        .file-icon.jpg { background: #8e44ad; }
+        .file-icon.zip { background: #6c757d; }
+
+        .doc-name { font-weight: 500; color: var(--text); line-height: 1.3; }
+        .doc-name:hover { color: var(--accent); }
+        .doc-id { font-size: 0.7rem; color: var(--text-light); }
+
+        /* Category badge */
+        .cat-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .cat-contract { background: #dbeafe; color: #1e40af; }
+        .cat-assessment { background: #fef3c7; color: #92400e; }
+        .cat-drawing { background: #d1fae5; color: #065f46; }
+        .cat-permit { background: #ede9fe; color: #5b21b6; }
+        .cat-minutes { background: #fce7f3; color: #9d174d; }
+        .cat-invoice { background: #fee2e2; color: #991b1b; }
+        .cat-correspondence { background: #e0e7ff; color: #3730a3; }
+        .cat-report { background: #ccfbf1; color: #115e59; }
+        .cat-tender { background: #f3e8ff; color: #6b21a8; }
+
+        /* Status dot */
+        .status-cell { display: flex; align-items: center; gap: 0.375rem; }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+        .status-dot.current { background: var(--success); }
+        .status-dot.archived { background: var(--text-light); }
+        .status-dot.draft { background: var(--warning); }
+        .status-dot.review { background: var(--accent); }
+        .status-label { font-size: 0.8rem; }
+
+        /* Detail View */
+        .detail-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg-gray);
+            z-index: 100;
+            display: none;
+            overflow-y: auto;
+        }
+        .detail-overlay.active { display: block; }
+        .detail-topbar {
+            background: var(--primary);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            display: flex; align-items: center; gap: 0.75rem;
+        }
+        .detail-back {
+            background: none; border: none; color: white;
+            font-size: 1.25rem; cursor: pointer; padding: 0.25rem; line-height: 1;
+        }
+        .detail-topbar-title {
+            font-weight: 600; font-size: 0.9rem; flex: 1;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .detail-body { padding: 1rem 1.25rem; }
+        .detail-header {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 0.75rem;
+            display: flex; gap: 1rem; align-items: flex-start;
+        }
+        .detail-icon {
+            width: 48px; height: 56px;
+            border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.7rem; font-weight: 700; color: white;
+            flex-shrink: 0; text-transform: uppercase;
+        }
+        .detail-header-info { flex: 1; }
+        .detail-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.25rem; line-height: 1.35; }
+        .detail-subtitle { font-size: 0.8rem; color: var(--text-light); }
+        .detail-section {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+        .detail-section-title {
+            font-size: 0.7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            color: var(--text-light); margin-bottom: 0.75rem;
+        }
+        .detail-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.45rem 0;
+            border-bottom: 1px solid var(--bg-gray);
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-row-label { font-size: 0.82rem; color: var(--text-light); }
+        .detail-row-value { font-size: 0.82rem; font-weight: 500; text-align: right; }
+        .detail-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+        .detail-btn {
+            flex: 1; padding: 0.7rem; border: none; border-radius: 8px;
+            font-weight: 600; font-size: 0.85rem; cursor: pointer; text-align: center;
+        }
+        .detail-btn-primary { background: var(--primary); color: white; }
+        .detail-btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .topbar-sub { display: none; }
+            .doc-table th:nth-child(4),
+            .doc-table td:nth-child(4),
+            .doc-table th:nth-child(5),
+            .doc-table td:nth-child(5) { display: none; }
+            .toolbar { gap: 0.5rem; }
+            .filter-bar { display: none; }
+            .filter-dropdown {
+                display: block;
+                padding: 0.5rem 1.25rem 0.625rem;
+                background: var(--bg);
+                border-bottom: 1px solid var(--border);
+            }
+            .doc-table th:nth-child(2),
+            .doc-table td:nth-child(2) { display: none; }
+            .doc-cat-inline { display: block; }
+        }
+        @media (max-width: 480px) {
+            .doc-table th:nth-child(3),
+            .doc-table td:nth-child(3) { display: none; }
+            .topbar-actions { display: none; }
+            .filter-dropdown { padding: 0.5rem 0.75rem 0.625rem; }
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1f2937;
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            z-index: 200;
+            transition: transform 0.3s ease;
+            white-space: nowrap;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* Folder row */
+        .folder-row td { background: var(--bg-gray); }
+        .folder-icon {
+            width: 30px; height: 30px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; flex-shrink: 0;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0.6rem 1.25rem;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+        .pagination-info { font-size: 0.78rem; }
+        .pagination-controls { display: flex; align-items: center; gap: 0.25rem; }
+        .page-btn {
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.8rem; font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .page-btn:hover:not(:disabled):not(.active) { background: var(--bg-gray); }
+        .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .page-btn.nav-btn { width: auto; padding: 0 0.6rem; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar -->
+    <div class="topbar">
+        <div class="topbar-left">
+            <div class="topbar-logo">DL</div>
+            <div>
+                <div class="topbar-title">Document Library</div>
+                <div class="topbar-sub">Company-wide document management</div>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <button class="topbar-btn" onclick="showToast(t.uploadToast)">+ Upload</button>
+        </div>
+    </div>
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb" id="breadcrumb">
+        <a onclick="navigateToRoot()">Documents</a>
+        <span class="breadcrumb-sep">/</span>
+        <span id="breadcrumbCurrent">All Documents</span>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <div class="search-box">
+            <span class="search-icon">&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search documents..." oninput="handleSearch()">
+        </div>
+        <div class="toolbar-group">
+            <button class="toolbar-btn active" onclick="setView('list')" id="viewList">List view</button>
+            <button class="toolbar-btn" onclick="setView('folders')" id="viewFolders">Folder view</button>
+        </div>
+    </div>
+
+    <!-- Category filters (desktop: chips) -->
+    <div class="filter-bar" id="filterBar">
+        <span class="filter-label">Category:</span>
+    </div>
+
+    <!-- Category filter (mobile: dropdown) -->
+    <div class="filter-dropdown" id="filterDropdown">
+        <select class="filter-select" id="filterSelect" onchange="setFilter(this.value)"></select>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="statsBar">
+        <span><strong id="docCount">0</strong> <span id="docCountLabel">Documents</span></span>
+        <span id="sortInfo">Sorted by: Name</span>
+    </div>
+
+    <!-- Document Table -->
+    <div class="content">
+        <table class="doc-table">
+            <thead>
+                <tr>
+                    <th onclick="sortBy('name')">Document Name <span class="sort-indicator" id="sort-name">&#9650;</span></th>
+                    <th onclick="sortBy('category')">Category <span class="sort-indicator" id="sort-category"></span></th>
+                    <th onclick="sortBy('building')">Property <span class="sort-indicator" id="sort-building"></span></th>
+                    <th onclick="sortBy('modified')">Modified <span class="sort-indicator" id="sort-modified"></span></th>
+                    <th onclick="sortBy('status')">Status <span class="sort-indicator" id="sort-status"></span></th>
+                </tr>
+            </thead>
+            <tbody id="docTableBody"></tbody>
+        </table>
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- Detail View -->
+    <div class="detail-overlay" id="detailOverlay">
+        <div class="detail-topbar">
+            <button class="detail-back" onclick="closeDetail()">&#8592;</button>
+            <span class="detail-topbar-title" id="detailTopTitle"></span>
+        </div>
+        <div class="detail-body" id="detailBody"></div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+<script>
+    // — Locale: English UI; date format follows the viewer's English locale
+    //   (en-US → MM/DD/YYYY, en-GB/en-AU/etc. → DD/MM/YYYY). Non-English browsers default to en-GB.
+    const NAV_LANG = navigator.language || 'en-GB';
+    const LOCALE = NAV_LANG.toLowerCase().startsWith('en') ? NAV_LANG : 'en-GB';
+
+    // — UI strings —
+    const t = {
+        uploadToast: 'Preparing upload...',
+        allFilter: 'All',
+        allCategories: 'All Categories',
+        filterLabel: 'Category:',
+        sortPrefix: 'Sorted by:',
+        sortAsc: 'A\u2013Z',
+        sortDesc: 'Z\u2013A',
+        docCountLabel: 'Documents',
+        folderCountLabel: 'Folders',
+        paginationOf: 'of',
+        rootLabel: 'Documents',
+        allDocsLabel: 'All Documents',
+        foldersLabel: 'Folders',
+        docsInFolder: '${count} documents',
+        statusCurrent: 'Current',
+        statusArchived: 'Archived',
+        statusDraft: 'Draft',
+        statusReview: 'In Review',
+        detailSectionInfo: 'Document Details',
+        detailSectionStorage: 'Storage',
+        detailSectionTags: 'Tags',
+        labelCategory: 'Category',
+        labelBuilding: 'Property',
+        labelFileType: 'File Type',
+        labelFileSize: 'File Size',
+        labelStatus: 'Status',
+        labelFolder: 'Folder',
+        labelModified: 'Last Modified',
+        labelModifiedBy: 'Modified By',
+        btnDownload: 'Download',
+        btnClose: 'Close',
+        downloadToast: 'Downloading document...',
+        sortName: 'Name',
+        sortCategory: 'Category',
+        sortBuilding: 'Property',
+        sortModified: 'Date Modified',
+        sortStatus: 'Status',
+    };
+
+    function tr(key, vars = {}) {
+        let s = t[key] || key;
+        for (const [k, v] of Object.entries(vars)) s = s.replace(`\${${k}}`, v);
+        return s;
+    }
+
+    // ─── Document Data ──────────────────────────────────────────────
+    // Procedurally generated document set (~500 docs) for an enterprise
+    // facility management document library
+
+    const documents = (function generateDocuments() {
+        // Seeded PRNG for deterministic output
+        let _seed = 42;
+        function rand() { _seed = (_seed * 16807 + 0) % 2147483647; return (_seed - 1) / 2147483646; }
+        function pick(arr) { return arr[Math.floor(rand() * arr.length)]; }
+        function randInt(min, max) { return Math.floor(rand() * (max - min + 1)) + min; }
+
+        // ── Buildings / properties ──
+        const buildings = [
+            "Main Building A", "Main Building B", "Administration North", "Administration South",
+            "Administration East", "Administration West", "Head Office",
+            "Branch Office 1", "Branch Office 2", "Branch Office 3",
+            "Reception Building", "Conference Centre", "Training Centre", "Plant Room",
+            "Logistics Centre", "Data Centre", "Warehouse North", "Warehouse South",
+            "Workshop Building", "Staff Amenities Building", "Car Park Central", "Car Park West",
+            "Staff Canteen", "Guest House", "Main Gatehouse", "Side Gatehouse",
+            "Research Lab", "Production Hall 1", "Production Hall 2", "Production Hall 3",
+            "Records Building", "New Extension", "Building C1", "Building C2",
+            "Building D1", "Building D2", "Building E1", "Building E2",
+            "Off-site Store North", "Off-site Store South", "Service Centre", "Customer Centre",
+            "Health Centre", "Occupational Health", "Mailroom", "Print Centre",
+            "IT Building", "Energy Centre", "Water Treatment Plant", "Electrical Substation"
+        ];
+
+        // ── People ──
+        const people = [
+            "Anderson, Patrick", "Apathangelou, Maria", "Ashour, Mohammed", "Barlow, Marcus",
+            "Bonchamp, Davide", "Duchamp, Fred", "Fitz, Henry", "Fox, Frank",
+            "Gray, Ruby", "Hall, Edward", "Jacks, Ron", "Kumar, Maya",
+            "Lawrence, Thomas", "Lion, Kay", "Lu, Todd", "Lynn, Zsofia",
+            "Morris, Jan", "Morrison, Lutz", "Riggs, Joel", "Rorke, Elizabeth",
+            "Rupowski, Kelsey", "Ryder, Anne", "Simmons, Elisa", "Smith, Miranda",
+            "Smithson, Melanie", "Thompson, Steven", "Travis, Fiona", "Wolf, Martin"
+        ];
+
+        const orgUnits = [
+            "Accounts Payable", "Procurement", "Energy Management",
+            "Sustainability", "Project Management Office", "Building Construction",
+            "Building Services", "Property Management", "External Inspector",
+            "Certification Body", "Fire Safety Officer", "Facility Management"
+        ];
+
+        // ── Category definitions ──
+        const catDefs = {
+            "Contract": {
+                folder: "Contracts",
+                templates: [
+                    { name: "Maintenance Contract {subject} – {building}", tags: ["Maintenance", "Building Services"] },
+                    { name: "Framework Agreement {subject} – {building}", tags: ["Framework Agreement"] },
+                    { name: "Lease Agreement {subject} – {building}", tags: ["Lease", "Office Space"] },
+                    { name: "Services Agreement {subject} – {building}", tags: ["Services"] },
+                    { name: "Energy Supply Contract {subject} – {building}", tags: ["Energy"] },
+                    { name: "Service Contract {subject} – {building}", tags: ["Service", "Maintenance"] },
+                    { name: "Ground Lease {subject} – {building}", tags: ["Ground Lease", "Land"] },
+                    { name: "Insurance Policy {subject} – {building}", tags: ["Insurance"] },
+                    { name: "Works Contract {subject} – {building}", tags: ["Works Contract"] },
+                    { name: "Equipment Lease {subject} – {building}", tags: ["Leasing"] }
+                ],
+                subjects: [
+                    "Heating System", "Cleaning Services", "Lifts", "Ventilation",
+                    "Winter Services", "Electricity", "Gas", "Security Services", "Grounds Maintenance",
+                    "Pest Control", "Window Cleaning", "Office Space", "Car Parking",
+                    "Refrigeration", "Fire Alarm System", "IT Infrastructure", "Rooftop Solar",
+                    "Sanitary Facilities", "Building Automation", "Access Control"
+                ],
+                exts: ["pdf", "pdf", "pdf", "pdf", "docx"],
+                sizeRange: [0.4, 4.5]
+            },
+            "Assessment": {
+                folder: "Assessments",
+                templates: [
+                    { name: "Fire Safety Assessment – {building}", tags: ["Fire Safety", "Safety"] },
+                    { name: "Hazardous Materials Survey {subject} – {building}", tags: ["Hazardous Materials", "Remediation"] },
+                    { name: "Structural Assessment {subject} – {building}", tags: ["Structural", "Load-bearing"] },
+                    { name: "Energy Performance Assessment – {building}", tags: ["Energy Rating", "Efficiency"] },
+                    { name: "Geotechnical Report {subject} – {building}", tags: ["Soil", "Geology"] },
+                    { name: "Acoustic Assessment – {building}", tags: ["Acoustics", "Noise"] },
+                    { name: "Damp Survey {subject} – {building}", tags: ["Moisture", "Mould"] },
+                    { name: "Property Valuation – {building}", tags: ["Valuation", "Property"] },
+                    { name: "Inspection Report {subject} – {building}", tags: ["Inspection", "Compliance"] }
+                ],
+                subjects: [
+                    "Asbestos", "Roof Refurbishment", "Basement Remediation", "New Build",
+                    "Facade Refurbishment", "Lifts", "Electrical Installation",
+                    "Structural Inspection", "Demolition", "Underground Car Park", "Floor Slab"
+                ],
+                exts: ["pdf", "pdf", "pdf", "docx"],
+                sizeRange: [2.0, 18.0]
+            },
+            "Drawing": {
+                folder: "Drawings",
+                templates: [
+                    { name: "Floor Plan {subject} – {building}", tags: ["Floor Plan"] },
+                    { name: "Elevation {subject} – {building}", tags: ["Elevation", "Facade"] },
+                    { name: "Electrical Layout {subject} – {building}", tags: ["Electrical", "Services Layout"] },
+                    { name: "Site Plan {subject} – {building}", tags: ["Site Plan"] },
+                    { name: "Evacuation Plan – {building}", tags: ["Evacuation", "Fire Safety"] },
+                    { name: "Section Drawing {subject} – {building}", tags: ["Section", "Drawing"] },
+                    { name: "Plumbing Layout {subject} – {building}", tags: ["Plumbing", "Services Layout"] },
+                    { name: "HVAC Layout {subject} – {building}", tags: ["Heating", "Ventilation", "Plumbing"] },
+                    { name: "Roof Plan – {building}", tags: ["Roof", "Plan View"] },
+                    { name: "Landscape Plan – {building}", tags: ["External Works", "Site Plan"] }
+                ],
+                subjects: [
+                    "Ground Floor", "Level 1", "Level 2", "Level 3", "Basement", "Attic",
+                    "Refurbishment", "Fit-out 2024", "New Build", "Extension",
+                    "External Works", "Underground Car Park", "Plant Room"
+                ],
+                exts: ["dwg", "dwg", "dwg", "pdf", "pdf"],
+                sizeRange: [3.0, 25.0]
+            },
+            "Permit": {
+                folder: "Permits",
+                templates: [
+                    { name: "Building Permit {subject} – {building}", tags: ["Building Permit"] },
+                    { name: "Heritage Approval {subject} – {building}", tags: ["Heritage"] },
+                    { name: "Change of Use {subject} – {building}", tags: ["Change of Use"] },
+                    { name: "Demolition Permit {subject} – {building}", tags: ["Demolition"] },
+                    { name: "Operating Permit {subject} – {building}", tags: ["Operations"] },
+                    { name: "Special Permit {subject} – {building}", tags: ["Special Permit"] },
+                    { name: "Environmental Permit {subject} – {building}", tags: ["Environment", "Permit"] },
+                    { name: "Fire Engineering Statement – {building}", tags: ["Fire Safety", "Statement"] }
+                ],
+                subjects: [
+                    "Extension", "Facade Refurbishment", "Loft Conversion", "Heritage Building",
+                    "New Build", "Annex", "Additional Storey", "Underground Car Park", "Solar Array",
+                    "Heat Pump", "School to Office Conversion", "Interior Fit-out"
+                ],
+                exts: ["pdf", "pdf", "pdf", "docx"],
+                sizeRange: [0.3, 3.5],
+                modifiedByExtra: [
+                    "Building Control", "Building Authority", "Environment Agency",
+                    "Heritage Office", "Fire Authority", "Workplace Safety Regulator",
+                    "Planning Department", "Property Office", "Civil Works Department"
+                ]
+            },
+            "Minutes": {
+                folder: "Minutes",
+                templates: [
+                    { name: "Handover Certificate {subject} – {building}", tags: ["Acceptance"] },
+                    { name: "Fire Safety Walkthrough Minutes – {building}", tags: ["Fire Safety", "Inspection"] },
+                    { name: "Site Meeting Minutes Week {kw} – {building}", tags: ["Site Meeting"] },
+                    { name: "Defects List {subject} – {building}", tags: ["Defects"] },
+                    { name: "Handover Record {subject} – {building}", tags: ["Handover"] },
+                    { name: "Inspection Minutes {subject} – {building}", tags: ["Inspection"] },
+                    { name: "Safety Walkthrough – {building}", tags: ["Safety", "Inspection"] },
+                    { name: "Photo Log {subject} – {building}", tags: ["Photos", "Documentation"] }
+                ],
+                subjects: [
+                    "Heating Replacement", "Facade Refurbishment", "Roof Waterproofing",
+                    "Electrical Installation", "Window Replacement", "Flooring",
+                    "Lift Servicing", "Fire Alarm System", "Bathroom Refit",
+                    "Painting Works", "Construction Progress", "Structural Shell"
+                ],
+                exts: ["pdf", "pdf", "docx", "docx", "zip"],
+                sizeRange: [0.2, 8.0]
+            },
+            "Invoice": {
+                folder: "Invoices",
+                templates: [
+                    { name: "Invoice {subject} {building} – {firma}", tags: ["Invoice"] },
+                    { name: "Final Invoice {subject} {building} – {firma}", tags: ["Final Invoice"] },
+                    { name: "Progress Claim No. {nr} {subject} {building}", tags: ["Progress Claim"] },
+                    { name: "Partial Invoice {subject} {building} – {firma}", tags: ["Partial Invoice"] },
+                    { name: "Variation Invoice {subject} {building} – {firma}", tags: ["Variation", "Invoice"] },
+                    { name: "Credit Note {subject} {building} – {firma}", tags: ["Credit Note"] }
+                ],
+                subjects: [
+                    "Electrical Works", "Painting Works", "Roof Refurbishment",
+                    "Heating Installation", "Plumbing Works", "Window Installation",
+                    "Flooring", "Drywall", "Metalwork",
+                    "Scaffolding", "Structural Works", "Facade Works",
+                    "Lifts", "Ventilation Works", "Civil Works"
+                ],
+                firmen: [
+                    "Harbour Electrical", "Northline Building", "Summit Construction", "Peterson Electrical",
+                    "Ridgeway Roofing", "Clearflow Plumbing", "Brightwall Painters",
+                    "Apex Scaffolding", "Oakmont Joinery", "Ironbark Metalworks",
+                    "Coolstream Refrigeration", "Coastal Building Services", "Crystal Glazing"
+                ],
+                exts: ["pdf", "pdf", "pdf", "xlsx"],
+                sizeRange: [0.1, 2.5]
+            },
+            "Correspondence": {
+                folder: "Correspondence",
+                templates: [
+                    { name: "Coordination {subject} – {building}", tags: ["Coordination"] },
+                    { name: "Defect Notice {subject} – {building}", tags: ["Defect Notice"] },
+                    { name: "Enquiry {subject} – {building}", tags: ["Enquiry"] },
+                    { name: "Response {subject} – {building}", tags: ["Response"] },
+                    { name: "Appointment Confirmation {subject} – {building}", tags: ["Appointment"] },
+                    { name: "Request for Information {subject} – {building}", tags: ["RFI"] },
+                    { name: "Approval Request {subject} – {building}", tags: ["Approval", "Request"] },
+                    { name: "Notice {subject} – {building}", tags: ["Notice"] }
+                ],
+                subjects: [
+                    "Construction Schedule", "Heating Outage", "Training Room Usage",
+                    "Refurbishment Timeline", "Key Handover", "Parking Arrangements",
+                    "Change of Use", "Construction Noise", "Asbestos Discovery",
+                    "Water Damage", "Power Outage", "Lift Fault",
+                    "Faulty Window", "Air Conditioning", "Access Permissions"
+                ],
+                exts: ["msg", "msg", "msg", "pdf", "docx"],
+                sizeRange: [0.05, 0.8]
+            },
+            "Report": {
+                folder: "Reports",
+                templates: [
+                    { name: "Annual Report {subject} {year}", tags: ["Annual Report"] },
+                    { name: "Quarterly Report {subject} Q{q} {year}", tags: ["Quarterly Report"] },
+                    { name: "Condition Report {subject} – {building}", tags: ["Condition Report"] },
+                    { name: "Sustainability Report {subject} {year}", tags: ["Sustainability", "ESG"] },
+                    { name: "Asset Survey {subject} – {building}", tags: ["Asset Survey"] },
+                    { name: "Room Schedule – {building}", tags: ["Room Schedule", "Space Management"] },
+                    { name: "Energy Report {subject} – {building}", tags: ["Energy", "Consumption"] },
+                    { name: "Maintenance Report {subject} – {building}", tags: ["Maintenance", "Upkeep"] },
+                    { name: "Damage Report {subject} – {building}", tags: ["Damage", "Documentation"] },
+                    { name: "Space Utilisation Analysis – {building}", tags: ["Space", "Analysis"] }
+                ],
+                subjects: [
+                    "Portfolio Energy Use", "Capital Projects", "North Site",
+                    "Construction Works", "External Blinds", "CO₂ Emissions",
+                    "Accessibility", "Indoor Air Quality", "Building Condition",
+                    "Maintenance Works", "Fire Protection Systems", "Heating Systems",
+                    "Solar PV Systems", "Roof Condition", "Facade Condition"
+                ],
+                exts: ["pdf", "pdf", "xlsx", "pptx", "docx"],
+                sizeRange: [1.0, 25.0]
+            },
+            "Tender": {
+                folder: "Tenders",
+                templates: [
+                    { name: "Bill of Quantities {subject} – {building}", tags: ["BoQ", "Procurement"] },
+                    { name: "Tender {subject} – {building}", tags: ["Procurement"] },
+                    { name: "Tender Documents {subject} – {building}", tags: ["Procurement", "Documents"] },
+                    { name: "Request for Quotation {subject} – {building}", tags: ["RFQ", "Procurement"] },
+                    { name: "Bidder Questions {subject} – {building}", tags: ["Bidders", "Procurement"] },
+                    { name: "Award Decision {subject} – {building}", tags: ["Award", "Procurement"] }
+                ],
+                subjects: [
+                    "Painting Works", "Security Systems", "Lifts", "Roof Refurbishment",
+                    "Electrical Works", "Plumbing Installation", "Facade Works",
+                    "Flooring Works", "Metalwork", "Scaffolding",
+                    "Cleaning Services", "Winter Services", "Grounds Maintenance",
+                    "Window Replacement", "Drywall Works", "Structural Works"
+                ],
+                exts: ["pdf", "pdf", "xlsx", "xlsx", "docx"],
+                sizeRange: [0.5, 8.0]
+            }
+        };
+
+        const categoryNames = Object.keys(catDefs);
+        // Weighted distribution: more contracts, reports, minutes; fewer permits
+        const categoryWeights = [70, 55, 60, 35, 65, 60, 50, 55, 50]; // ~500 total
+        const statuses = ["current", "current", "current", "current", "archived", "draft", "review"];
+        const extraTags = ["Urgent", "Confidential", "Internal", "Final", "Pending Approval", "Archiving", "Follow-up", "Budget", "Deadline"];
+
+        const docs = [];
+        let idCounter = 1;
+        const _curYear = new Date().getFullYear();
+        const _yrPool = [String(_curYear - 2), String(_curYear - 1), String(_curYear - 1), String(_curYear - 1), String(_curYear)];
+
+        for (let ci = 0; ci < categoryNames.length; ci++) {
+            const catName = categoryNames[ci];
+            const def = catDefs[catName];
+            const count = categoryWeights[ci];
+
+            for (let i = 0; i < count; i++) {
+                const template = pick(def.templates);
+                const building = pick(buildings);
+                const subject = def.subjects ? pick(def.subjects) : "";
+                const year = pick(_yrPool);
+                const idYear = pick(_yrPool);
+
+                let name = template.name
+                    .replace("{building}", building)
+                    .replace("{subject}", subject)
+                    .replace("{year}", year)
+                    .replace("{q}", String(randInt(1, 4)))
+                    .replace("{kw}", String(randInt(1, 52)));
+
+                if (def.firmen) name = name.replace("{firma}", pick(def.firmen));
+                if (name.includes("{nr}")) name = name.replace("{nr}", String(randInt(1, 8)));
+
+                const ext = pick(def.exts);
+                const sizeVal = def.sizeRange[0] + rand() * (def.sizeRange[1] - def.sizeRange[0]);
+                const size = sizeVal < 1 ? Math.round(sizeVal * 1000) + " KB" : sizeVal.toFixed(1) + " MB";
+
+                // Date within the past ~2 years, anchored to today
+                const dayOffset = randInt(0, 730);
+                const date = new Date();
+                date.setDate(date.getDate() - dayOffset);
+                const modified = date.toISOString().split("T")[0];
+
+                let modifiedBy;
+                if (catName === "Invoice") {
+                    modifiedBy = rand() < 0.7 ? "Accounts Payable" : pick(people);
+                } else if (catName === "Tender") {
+                    modifiedBy = rand() < 0.6 ? "Procurement" : pick(people);
+                } else if (def.modifiedByExtra && rand() < 0.4) {
+                    modifiedBy = pick(def.modifiedByExtra);
+                } else {
+                    modifiedBy = rand() < 0.15 ? pick(orgUnits) : pick(people);
+                }
+
+                const status = pick(statuses);
+                const idNum = String(idCounter).padStart(5, "0");
+                const tags = [...template.tags];
+                if (rand() < 0.3) tags.push(pick(extraTags));
+                if (rand() < 0.15) tags.push(pick(extraTags));
+
+                docs.push({
+                    id: `DOC-${idYear}-${idNum}`,
+                    name, ext,
+                    category: catName,
+                    building, modified, modifiedBy, status, size,
+                    folder: def.folder,
+                    tags: [...new Set(tags)]
+                });
+
+                idCounter++;
+            }
+        }
+
+        return docs;
+    })();
+
+    // ─── State ──────────────────────────────────────────────────────
+    let currentFilter = 'all';
+    let currentSort = { key: 'name', asc: true };
+    let currentView = 'list';
+    let currentFolder = null;
+    let searchQuery = '';
+    let currentPage = 1;
+    const PAGE_SIZE = 5;
+
+    // ─── Categories ─────────────────────────────────────────────────
+    const categories = [...new Set(documents.map(d => d.category))].sort();
+    const catClassMap = {
+        'Contract': 'cat-contract',
+        'Assessment': 'cat-assessment',
+        'Drawing': 'cat-drawing',
+        'Permit': 'cat-permit',
+        'Minutes': 'cat-minutes',
+        'Invoice': 'cat-invoice',
+        'Correspondence': 'cat-correspondence',
+        'Report': 'cat-report',
+        'Tender': 'cat-tender'
+    };
+
+    function applySBBrand() {
+        // 1. Already defined in this iframe (Staffbase injection)
+        var sb = getComputedStyle(document.documentElement).getPropertyValue('--sb-brand').trim();
+        if (sb) {
+            document.documentElement.style.setProperty('--primary', sb);
+            return;
+        }
+        // 2. Try reading from parent frame (same-origin only)
+        try {
+            sb = window.parent.getComputedStyle(window.parent.document.documentElement)
+                    .getPropertyValue('--sb-brand').trim();
+            if (sb) document.documentElement.style.setProperty('--primary', sb);
+        } catch (e) { /* cross-origin, ignore */ }
+    }
+
+    // ─── Initialize ─────────────────────────────────────────────────
+    function init() {
+        applySBBrand();
+        document.getElementById('sortInfo').textContent = `${t.sortPrefix} ${t.sortName} (${t.sortAsc})`;
+        renderFilterChips();
+        renderDocuments();
+    }
+
+    // ─── Filter Chips + Mobile Dropdown ─────────────────────────────
+    function renderFilterChips() {
+        const bar = document.getElementById('filterBar');
+        const select = document.getElementById('filterSelect');
+        const counts = {};
+        documents.forEach(d => { counts[d.category] = (counts[d.category] || 0) + 1; });
+
+        let html = `<span class="filter-label">${t.filterLabel}</span>`;
+        html += `<button class="filter-chip ${currentFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')">${t.allFilter}<span class="filter-count">${documents.length}</span></button>`;
+        categories.forEach(cat => {
+            html += `<button class="filter-chip ${currentFilter === cat ? 'active' : ''}" onclick="setFilter('${cat}')">${cat}<span class="filter-count">${counts[cat]}</span></button>`;
+        });
+        bar.innerHTML = html;
+
+        let opts = `<option value="all" ${currentFilter === 'all' ? 'selected' : ''}>${t.allCategories} (${documents.length})</option>`;
+        categories.forEach(cat => {
+            opts += `<option value="${cat}" ${currentFilter === cat ? 'selected' : ''}>${cat} (${counts[cat]})</option>`;
+        });
+        select.innerHTML = opts;
+    }
+
+    function setFilter(cat) {
+        currentFilter = cat;
+        currentFolder = null;
+        currentPage = 1;
+        renderFilterChips();
+        renderDocuments();
+        updateBreadcrumb();
+    }
+
+    // ─── View Toggle ────────────────────────────────────────────────
+    function setView(view) {
+        currentView = view;
+        currentFolder = null;
+        currentPage = 1;
+        document.getElementById('viewList').classList.toggle('active', view === 'list');
+        document.getElementById('viewFolders').classList.toggle('active', view === 'folders');
+        renderDocuments();
+        updateBreadcrumb();
+    }
+
+    // ─── Search ─────────────────────────────────────────────────────
+    function handleSearch() {
+        searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+        currentPage = 1;
+        renderDocuments();
+    }
+
+    // ─── Sort ───────────────────────────────────────────────────────
+    function sortBy(key) {
+        if (currentSort.key === key) {
+            currentSort.asc = !currentSort.asc;
+        } else {
+            currentSort.key = key;
+            currentSort.asc = true;
+        }
+
+        document.querySelectorAll('.sort-indicator').forEach(el => el.textContent = '');
+        const indicator = document.getElementById('sort-' + key);
+        if (indicator) indicator.innerHTML = currentSort.asc ? '&#9650;' : '&#9660;';
+
+        const sortLabels = { name: t.sortName, category: t.sortCategory, building: t.sortBuilding, modified: t.sortModified, status: t.sortStatus };
+        document.getElementById('sortInfo').textContent = `${t.sortPrefix} ${sortLabels[key]} (${currentSort.asc ? t.sortAsc : t.sortDesc})`;
+
+        currentPage = 1;
+        renderDocuments();
+    }
+
+    // ─── Get filtered + sorted docs ─────────────────────────────────
+    function getFilteredDocs() {
+        let docs = [...documents];
+
+        if (currentFilter !== 'all') docs = docs.filter(d => d.category === currentFilter);
+        if (currentFolder) docs = docs.filter(d => d.folder === currentFolder);
+
+        if (searchQuery) {
+            docs = docs.filter(d =>
+                d.name.toLowerCase().includes(searchQuery) ||
+                d.id.toLowerCase().includes(searchQuery) ||
+                d.category.toLowerCase().includes(searchQuery) ||
+                d.building.toLowerCase().includes(searchQuery) ||
+                d.modifiedBy.toLowerCase().includes(searchQuery) ||
+                d.tags.some(tag => tag.toLowerCase().includes(searchQuery))
+            );
+        }
+
+        docs.sort((a, b) => {
+            const key = ['name', 'category', 'building', 'modified', 'status'].includes(currentSort.key) ? currentSort.key : 'name';
+            const valA = a[key], valB = b[key];
+            if (valA < valB) return currentSort.asc ? -1 : 1;
+            if (valA > valB) return currentSort.asc ? 1 : -1;
+            return 0;
+        });
+
+        return docs;
+    }
+
+    // ─── Render Documents ───────────────────────────────────────────
+    function renderDocuments() {
+        const tbody = document.getElementById('docTableBody');
+        const allDocs = getFilteredDocs();
+        const inFolder = currentView === 'folders' && currentFolder;
+
+        const catHeader = document.querySelector('.doc-table th:nth-child(2)');
+        if (catHeader) catHeader.style.display = (currentView === 'folders') ? 'none' : '';
+
+        if (currentView === 'folders' && !currentFolder) {
+            renderFolderView(tbody, allDocs);
+            return;
+        }
+
+        document.getElementById('docCountLabel').textContent = t.docCountLabel;
+
+        const totalDocs = allDocs.length;
+        const totalPages = Math.max(1, Math.ceil(totalDocs / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const pageDocs = allDocs.slice(start, start + PAGE_SIZE);
+
+        document.getElementById('docCount').textContent = totalDocs;
+
+        tbody.innerHTML = pageDocs.map(doc => `
+            <tr onclick="showDetail('${doc.id}')">
+                <td>
+                    <div class="doc-name-cell">
+                        <div class="file-icon ${doc.ext}">${doc.ext}</div>
+                        <div>
+                            <div class="doc-name">${highlightSearch(doc.name)}</div>
+                            <div class="doc-id">${doc.id}</div>
+                            <div class="doc-cat-inline"><span class="cat-badge ${catClassMap[doc.category] || ''}">${doc.category}</span></div>
+                        </div>
+                    </div>
+                </td>
+                <td${inFolder ? ' style="display:none;"' : ''}><span class="cat-badge ${catClassMap[doc.category] || ''}">${doc.category}</span></td>
+                <td style="font-size:0.82rem;">${doc.building}</td>
+                <td style="font-size:0.82rem; white-space:nowrap;">${formatDate(doc.modified)}</td>
+                <td>
+                    <div class="status-cell">
+                        <span class="status-dot ${doc.status}"></span>
+                        <span class="status-label">${statusLabel(doc.status)}</span>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        renderPagination(totalDocs, totalPages);
+    }
+
+    // ─── Pagination Controls ────────────────────────────────────────
+    function renderPagination(totalDocs, totalPages) {
+        const el = document.getElementById('pagination');
+        if (totalDocs <= PAGE_SIZE) {
+            el.innerHTML = `<span class="pagination-info">${totalDocs} ${t.paginationOf} ${totalDocs} ${t.docCountLabel}</span><span></span>`;
+            return;
+        }
+
+        const start = (currentPage - 1) * PAGE_SIZE + 1;
+        const end = Math.min(currentPage * PAGE_SIZE, totalDocs);
+
+        let pages = pageBtn(1);
+        if (totalPages <= 5) {
+            for (let i = 2; i <= totalPages; i++) pages += pageBtn(i);
+        } else {
+            if (currentPage > 3) pages += '<span style="padding:0 0.2rem;color:var(--text-light);">…</span>';
+            const rangeStart = Math.max(2, currentPage - 1);
+            const rangeEnd = Math.min(totalPages - 1, currentPage + 1);
+            for (let i = rangeStart; i <= rangeEnd; i++) pages += pageBtn(i);
+            if (currentPage < totalPages - 2) pages += '<span style="padding:0 0.2rem;color:var(--text-light);">…</span>';
+            pages += pageBtn(totalPages);
+        }
+
+        el.innerHTML = `
+            <span class="pagination-info">${start}–${end} ${t.paginationOf} ${totalDocs}</span>
+            <div class="pagination-controls">
+                <button class="page-btn nav-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>&#8249;</button>
+                ${pages}
+                <button class="page-btn nav-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>&#8250;</button>
+            </div>
+        `;
+    }
+
+    function pageBtn(n) {
+        return `<button class="page-btn ${n === currentPage ? 'active' : ''}" onclick="goToPage(${n})">${n}</button>`;
+    }
+
+    function goToPage(n) {
+        currentPage = n;
+        renderDocuments();
+    }
+
+    // ─── Folder View ────────────────────────────────────────────────
+    function renderFolderView(tbody, docs) {
+        document.getElementById('docCountLabel').textContent = t.folderCountLabel;
+
+        const folders = {};
+        docs.forEach(d => { folders[d.folder] = (folders[d.folder] || 0) + 1; });
+        const allFolders = Object.entries(folders).sort((a, b) => a[0].localeCompare(b[0]));
+
+        const totalItems = allFolders.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const pageFolders = allFolders.slice(start, start + PAGE_SIZE);
+
+        document.getElementById('docCount').textContent = totalItems;
+
+        tbody.innerHTML = pageFolders.map(([folder, count]) => `
+            <tr class="folder-row" onclick="openFolder('${folder}')">
+                <td>
+                    <div class="doc-name-cell">
+                        <div class="folder-icon">&#128193;</div>
+                        <div>
+                            <div class="doc-name" style="font-weight:600;">${folder}</div>
+                            <div class="doc-id">${tr('docsInFolder', { count })}</div>
+                        </div>
+                    </div>
+                </td>
+                <td colspan="4" style="font-size:0.82rem; color:var(--text-light);">${tr('docsInFolder', { count })}</td>
+            </tr>
+        `).join('');
+
+        renderPagination(totalItems, totalPages);
+    }
+
+    function openFolder(folder) {
+        currentFolder = folder;
+        currentPage = 1;
+        renderDocuments();
+        updateBreadcrumb();
+    }
+
+    // ─── Breadcrumb ─────────────────────────────────────────────────
+    function updateBreadcrumb() {
+        const bc = document.getElementById('breadcrumb');
+
+        if (currentFolder) {
+            bc.innerHTML = `
+                <a onclick="navigateToRoot()">${t.rootLabel}</a>
+                <span class="breadcrumb-sep">/</span>
+                <a onclick="setView('folders')">${currentView === 'folders' ? t.foldersLabel : t.allDocsLabel}</a>
+                <span class="breadcrumb-sep">/</span>
+                <span>${currentFolder}</span>
+            `;
+        } else if (currentFilter !== 'all') {
+            bc.innerHTML = `
+                <a onclick="navigateToRoot()">${t.rootLabel}</a>
+                <span class="breadcrumb-sep">/</span>
+                <span>${currentFilter}</span>
+            `;
+        } else {
+            bc.innerHTML = `
+                <a onclick="navigateToRoot()">${t.rootLabel}</a>
+                <span class="breadcrumb-sep">/</span>
+                <span>${t.allDocsLabel}</span>
+            `;
+        }
+    }
+
+    function navigateToRoot() {
+        currentFilter = 'all';
+        currentFolder = null;
+        currentPage = 1;
+        searchQuery = '';
+        document.getElementById('searchInput').value = '';
+        renderFilterChips();
+        renderDocuments();
+        updateBreadcrumb();
+    }
+
+    // ─── Detail View ────────────────────────────────────────────────
+    function showDetail(id) {
+        const doc = documents.find(d => d.id === id);
+        if (!doc) return;
+
+        document.getElementById('detailTopTitle').textContent = doc.name;
+
+        document.getElementById('detailBody').innerHTML = `
+            <div class="detail-header">
+                <div class="detail-icon" style="background:${getExtColor(doc.ext)}">${doc.ext.toUpperCase()}</div>
+                <div class="detail-header-info">
+                    <div class="detail-title">${doc.name}</div>
+                    <div class="detail-subtitle">${doc.id} · ${doc.size}</div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="detail-section-title">${t.detailSectionInfo}</div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelCategory}</span>
+                    <span class="detail-row-value"><span class="cat-badge ${catClassMap[doc.category] || ''}">${doc.category}</span></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelBuilding}</span>
+                    <span class="detail-row-value">${doc.building}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelFileType}</span>
+                    <span class="detail-row-value">.${doc.ext.toUpperCase()}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelFileSize}</span>
+                    <span class="detail-row-value">${doc.size}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelStatus}</span>
+                    <span class="detail-row-value"><span class="status-dot ${doc.status}" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>${statusLabel(doc.status)}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="detail-section-title">${t.detailSectionStorage}</div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelFolder}</span>
+                    <span class="detail-row-value">${doc.folder}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelModified}</span>
+                    <span class="detail-row-value">${formatDate(doc.modified)}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-row-label">${t.labelModifiedBy}</span>
+                    <span class="detail-row-value">${doc.modifiedBy}</span>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <div class="detail-section-title">${t.detailSectionTags}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.375rem;">
+                    ${doc.tags.map(tag => `<span style="padding:0.2rem 0.5rem;background:var(--bg-gray);border-radius:4px;font-size:0.75rem;">${tag}</span>`).join('')}
+                </div>
+            </div>
+
+            <div class="detail-actions">
+                <button class="detail-btn detail-btn-primary" onclick="showToast(t.downloadToast)">${t.btnDownload}</button>
+                <button class="detail-btn detail-btn-secondary" onclick="closeDetail()">${t.btnClose}</button>
+            </div>
+        `;
+
+        document.getElementById('detailOverlay').classList.add('active');
+    }
+
+    function closeDetail() {
+        document.getElementById('detailOverlay').classList.remove('active');
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────
+    function formatDate(dateStr) {
+        const d = new Date(dateStr);
+        return d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function statusLabel(status) {
+        const labels = { current: t.statusCurrent, archived: t.statusArchived, draft: t.statusDraft, review: t.statusReview };
+        return labels[status] || status;
+    }
+
+    function getExtColor(ext) {
+        const colors = { pdf: '#dc3545', docx: '#2b579a', xlsx: '#217346', pptx: '#d24726', dwg: '#e8a317', msg: '#0078d4', jpg: '#8e44ad', zip: '#6c757d' };
+        return colors[ext] || '#6c757d';
+    }
+
+    function highlightSearch(text) {
+        if (!searchQuery) return text;
+        const regex = new RegExp(`(${searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return text.replace(regex, '<mark style="background:#fef08a;padding:0 1px;border-radius:2px;">$1</mark>');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // ─── Start ──────────────────────────────────────────────────────
+    init();
+</script>
+<!-- Widget usage counter — see CLAUDE.md -->
+<script>(function(){try{if(location.search.indexOf('preview=1')!==-1)return;var n=location.pathname.split('/').pop();if(!n||n==='index.html')return;var url='https://widget-counter.klauejohann.workers.dev/bump/'+encodeURIComponent(n);if(navigator.sendBeacon)navigator.sendBeacon(url);else fetch(url,{method:'POST',keepalive:true}).catch(function(){});var k='widgetCounts',c=JSON.parse(localStorage.getItem(k)||'{}');c[n]=(c[n]||0)+1;localStorage.setItem(k,JSON.stringify(c));}catch(e){}})();</script>
+</body>
+</html>
