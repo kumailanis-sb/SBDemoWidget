@@ -43,7 +43,12 @@
             justify-content: space-between;
             align-items: center;
         }
-        .topbar-left { display: flex; align-items: center; gap: 0.75rem; }
+        .topbar { gap: 0.75rem; }
+        .topbar-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+        .topbar-left > div:last-child { min-width: 0; }
+        .topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .topbar-actions { flex-shrink: 0; }
+        .topbar-btn { white-space: nowrap; }
         .topbar-logo {
             width: 28px; height: 28px;
             background: rgba(255,255,255,0.2);
@@ -350,7 +355,8 @@
         @media (max-width: 480px) {
             .doc-table th:nth-child(3),
             .doc-table td:nth-child(3) { display: none; }
-            .topbar-actions { display: none; }
+            .topbar { padding: 0.75rem 0.75rem; }
+            .topbar-btn { padding: 0.35rem 0.6rem; font-size: 0.75rem; }
             .filter-dropdown { padding: 0.5rem 0.75rem 0.625rem; }
         }
 
