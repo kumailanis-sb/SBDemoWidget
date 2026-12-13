@@ -45,45 +45,6 @@
     border: 1px solid var(--line);
   }
 
-  .header {
-    background: linear-gradient(135deg, var(--coles-red) 0%, var(--coles-red-dark) 100%);
-    color: #fff;
-    padding: 18px 20px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .header .logo {
-    width: 44px; height: 44px;
-    background: #fff; color: var(--coles-red);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 18px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  }
-  .header h1 { margin: 0; font-size: 18px; font-weight: 700; }
-  .header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
-  .header .pill {
-    margin-left: auto;
-    background: var(--coles-yellow);
-    color: #1F2937;
-    font-size: 11px; font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-  }
-
-  .bakery-banner {
-    background: var(--bakery-cream);
-    border-bottom: 1px solid var(--line);
-    padding: 12px 20px;
-    display: flex; align-items: center; gap: 10px;
-    font-size: 13px; color: var(--bakery-brown);
-  }
-  .bakery-banner .icon { font-size: 18px; }
-  .bakery-banner strong { color: var(--bakery-brown); }
-
   .tabs { display: flex; border-bottom: 1px solid var(--line); background: #fff; }
   .tab {
     flex: 1; padding: 14px 12px; text-align: center;
@@ -263,27 +224,12 @@
     .form-grid { grid-template-columns: 1fr; }
     .shift-meta { grid-template-columns: 1fr; }
     .tab { font-size: 12px; padding: 12px 6px; }
-    .header h1 { font-size: 16px; }
   }
 </style>
 </head>
 <body>
 
 <div class="widget" id="widget">
-  <div class="header">
-    <div class="logo">C</div>
-    <div>
-      <h1 data-i18n="title">Coles Bakery Shift Swapper</h1>
-      <p data-i18n="subtitle">Post a swap, browse open shifts, help a teammate out</p>
-    </div>
-    <span class="pill" data-i18n="bakeryTeam">Bakery Team</span>
-  </div>
-
-  <div class="bakery-banner">
-    <span class="icon">🥖</span>
-    <span><strong data-i18n="bakerySpecific">Bakery-specific:</strong> <span data-i18n="bannerText">swaps must cover required tasks (e.g. Bread Bake-off, Pastry Proofing, Cake Decorating). Check task tags carefully.</span></span>
-  </div>
-
   <div class="tabs">
     <div class="tab active" data-tab="browse"><span data-i18n="tabBrowse">Open Swaps</span> <span class="count" id="open-count">0</span></div>
     <div class="tab" data-tab="post" data-i18n="tabPost">Post a Swap</div>
@@ -419,10 +365,6 @@
   const T = {
     'en-US': {
       title: 'Coles Bakery Shift Swapper',
-      subtitle: 'Post a swap, browse open shifts, help a teammate out',
-      bakeryTeam: 'Bakery Team',
-      bakerySpecific: 'Bakery-specific:',
-      bannerText: 'swaps must cover required tasks (e.g. Bread Bake-off, Pastry Proofing, Cake Decorating). Check task tags carefully.',
       tabBrowse: 'Open Swaps', tabPost: 'Post a Swap', tabMine: 'My Requests',
       filterAll: 'All',
       taskBread: 'Bread Bake-off', taskPastry: 'Pastry Proofing', taskCake: 'Cake Decorating',
@@ -463,10 +405,6 @@
     },
     'en-GB': {
       title: 'Coles Bakery Shift Swapper',
-      subtitle: 'Post a swap, browse open shifts, help a teammate out',
-      bakeryTeam: 'Bakery Team',
-      bakerySpecific: 'Bakery-specific:',
-      bannerText: 'swaps must cover required tasks (e.g. Bread Bake-off, Pastry Proofing, Cake Decorating). Check task tags carefully.',
       tabBrowse: 'Open Swaps', tabPost: 'Post a Swap', tabMine: 'My Requests',
       filterAll: 'All',
       taskBread: 'Bread Bake-off', taskPastry: 'Pastry Proofing', taskCake: 'Cake Decorating',
@@ -507,10 +445,6 @@
     },
     de: {
       title: 'Coles B\u00e4ckerei Schichttausch',
-      subtitle: 'Schicht anbieten, offene Schichten ansehen, Kollegen helfen',
-      bakeryTeam: 'B\u00e4ckerei-Team',
-      bakerySpecific: 'B\u00e4ckerei-spezifisch:',
-      bannerText: 'Tauschpartner m\u00fcssen die erforderlichen Aufgaben \u00fcbernehmen (z. B. Brotbacken, Geb\u00e4ck-G\u00e4ren, Tortendekoration). Aufgaben-Tags pr\u00fcfen.',
       tabBrowse: 'Offene T\u00e4usche', tabPost: 'Schicht anbieten', tabMine: 'Meine Anfragen',
       filterAll: 'Alle',
       taskBread: 'Brotbacken', taskPastry: 'Geb\u00e4ck-G\u00e4ren', taskCake: 'Tortendekoration',
@@ -551,10 +485,6 @@
     },
     fr: {
       title: "Coles Boulangerie \u2014 \u00c9change de quart",
-      subtitle: "Proposez un \u00e9change, parcourez les quarts ouverts, aidez un coll\u00e8gue",
-      bakeryTeam: "\u00c9quipe Boulangerie",
-      bakerySpecific: "Sp\u00e9cifique boulangerie\u00a0:",
-      bannerText: "les \u00e9changes doivent couvrir les t\u00e2ches requises (p. ex. cuisson du pain, pousse des viennoiseries, d\u00e9coration de g\u00e2teaux). V\u00e9rifiez les \u00e9tiquettes de t\u00e2ches.",
       tabBrowse: "\u00c9changes ouverts", tabPost: "Proposer un \u00e9change", tabMine: "Mes demandes",
       filterAll: "Tout",
       taskBread: "Cuisson du pain", taskPastry: "Pousse des viennoiseries", taskCake: "D\u00e9coration de g\u00e2teaux",
@@ -595,10 +525,6 @@
     },
     es: {
       title: "Intercambio de turnos \u2014 Panader\u00eda Coles",
-      subtitle: "Publica un turno, explora los disponibles y ayuda a un compa\u00f1ero",
-      bakeryTeam: "Equipo de Panader\u00eda",
-      bakerySpecific: "Espec\u00edfico de panader\u00eda:",
-      bannerText: "los intercambios deben cubrir las tareas requeridas (p. ej. horneado de pan, fermentaci\u00f3n de boller\u00eda, decoraci\u00f3n de tartas). Revisa las etiquetas de tareas.",
       tabBrowse: "Turnos abiertos", tabPost: "Publicar turno", tabMine: "Mis solicitudes",
       filterAll: "Todos",
       taskBread: "Horneado de pan", taskPastry: "Fermentaci\u00f3n de boller\u00eda", taskCake: "Decoraci\u00f3n de tartas",
@@ -639,10 +565,6 @@
     },
     ja: {
       title: "Coles \u30d9\u30fc\u30ab\u30ea\u30fc \u30b7\u30d5\u30c8\u4ea4\u63db",
-      subtitle: "\u30b7\u30d5\u30c8\u3092\u6295\u7a3f\u30fb\u9583\u8868\u3092\u95b2\u89a7\u3057\u3066\u4ed1\u9593\u3092\u30b5\u30dd\u30fc\u30c8",
-      bakeryTeam: "\u30d9\u30fc\u30ab\u30ea\u30fc\u30c1\u30fc\u30e0",
-      bakerySpecific: "\u30d9\u30fc\u30ab\u30ea\u30fc\u56fa\u6709\uff1a",
-      bannerText: "\u4ea4\u63db\u306b\u306f\u5fc5\u8981\u306a\u4f5c\u696d\uff08\u4f8b\uff1a\u30d1\u30f3\u713c\u6210\u3001\u30da\u30b9\u30c8\u30ea\u30fc\u767a\u9175\u3001\u30b1\u30fc\u30ad\u30c7\u30b3\u30ec\u30fc\u30b7\u30e7\u30f3\uff09\u3092\u30ab\u30d0\u30fc\u3059\u308b\u5fc5\u8981\u304c\u3042\u308a\u307e\u3059\u3002\u30bf\u30b0\u3092\u3088\u304f\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
       tabBrowse: "\u516c\u958b\u4e2d\u306e\u4ea4\u63db", tabPost: "\u30b7\u30d5\u30c8\u3092\u6295\u7a3f", tabMine: "\u30de\u30a4\u30ea\u30af\u30a8\u30b9\u30c8",
       filterAll: "\u3059\u3079\u3066",
       taskBread: "\u30d1\u30f3\u713c\u6210", taskPastry: "\u30da\u30b9\u30c8\u30ea\u30fc\u767a\u9175", taskCake: "\u30b1\u30fc\u30ad\u30c7\u30b3\u30ec\u30fc\u30b7\u30e7\u30f3",
@@ -697,8 +619,8 @@
 
   // ===== Constants =====
   const STORE_NAME = 'Coles Toowoomba Grand Central';
-  const STORAGE_KEY = 'coles_bakery_swaps_v2';
-  const MINE_KEY = 'coles_bakery_mine_v2';
+  const STORAGE_KEY = 'coles_bakery_swaps_v3';
+  const MINE_KEY = 'coles_bakery_mine_v3';
   const CURRENT_USER = 'You';
 
   // ===== Seed data: 3 shifts, names from Custom Widget Names.txt =====
@@ -713,11 +635,6 @@
       tasks: ['Bread Bake-off', 'Oven Cleaning'],
       urgency: 'high',
       cert: 'Food Safety Supervisor', certKey: 'certFood',
-      reason: "Need cover for the early bread bake-off \u2014 daughter has a school recital.",
-      reasonDe: 'Vertretung f\u00fcr das fr\u00fche Brotbacken n\u00f6tig \u2014 Tochter hat einen Schulauftritt.',
-      reasonFr: "Besoin d'un remplacement pour la cuisson du pain t\u00f4t le matin \u2014 spectacle scolaire de ma fille.",
-      reasonEs: 'Necesito relevo para el horneado de pan temprano \u2014 mi hija tiene una actuaci\u00f3n escolar.',
-      reasonJa: '\u65e9\u671d\u306e\u30d1\u30f3\u713c\u6210\u306e\u4ea4\u4ee3\u304c\u5fc5\u8981\u3067\u3059 \u2014 \u5a18\u306e\u5b66\u6821\u884c\u4e8b\u306e\u305f\u3081\u3002',
       owner: 'Selina Pitt'
     },
     {
@@ -730,11 +647,6 @@
       tasks: ['Pastry Proofing', 'Counter Service'],
       urgency: 'medium',
       cert: 'Allergen Handling', certKey: 'certAllergen',
-      reason: 'Medical appointment \u2014 croissant proofing must start by 5am sharp.',
-      reasonDe: 'Arzttermin \u2014 das G\u00e4ren der Croissants muss p\u00fcnktlich um 5 Uhr beginnen.',
-      reasonFr: "Rendez-vous m\u00e9dical \u2014 la pousse des croissants doit d\u00e9marrer \u00e0 5h pile.",
-      reasonEs: 'Cita m\u00e9dica \u2014 la fermentaci\u00f3n de croissants debe empezar a las 5:00 en punto.',
-      reasonJa: '\u901a\u9662\u306e\u305f\u3081 \u2014 \u30af\u30ed\u30ef\u30c3\u30b5\u30f3\u306e\u767a\u9175\u306f5\u6642\u6b63\u523b\u306b\u958b\u59cb\u5fc5\u9808\u3002',
       owner: 'Davide Bonchamp'
     },
     {
@@ -747,11 +659,6 @@
       tasks: ['Cake Decorating', 'Counter Service'],
       urgency: 'low',
       cert: '', certKey: '',
-      reason: 'Two custom birthday cakes booked \u2014 needs a decorator confident with piping.',
-      reasonDe: 'Zwei Auftrags-Geburtstagstorten \u2014 erfordert sicheres Spritzbeutel-K\u00f6nnen.',
-      reasonFr: "Deux g\u00e2teaux d'anniversaire sur commande \u2014 d\u00e9corateur \u00e0 l'aise avec la poche \u00e0 douille.",
-      reasonEs: 'Dos tartas de cumplea\u00f1os por encargo \u2014 se necesita destreza con la manga pastelera.',
-      reasonJa: '\u30aa\u30fc\u30c0\u30fc\u30e1\u30a4\u30c9\u306e\u8a95\u751f\u65e5\u30b1\u30fc\u30ad2\u53f0 \u2014 \u30d1\u30a4\u30d4\u30f3\u30b0\u306b\u614e\u308c\u305f\u4eba\u304c\u5fc5\u8981\u3067\u3059\u3002',
       owner: 'Maria Apathangelou'
     }
   ];
@@ -1020,7 +927,6 @@
       tasks: tasks,
       urgency: document.getElementById('f-urgency').value,
       cert: document.getElementById('f-cert').value,
-      reason: document.getElementById('f-reason').value.trim(),
       owner: CURRENT_USER,
       status: 'Posted \u2014 awaiting taker'
     };
