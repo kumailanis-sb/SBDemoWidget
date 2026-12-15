@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="widget-name" content="Coles Bakery Shift Swap Approvals" />
+<meta name="widget-description" content="Manager view for the Coles Bakery Shift Swapper at Toowoomba Grand Central: review shift takeover requests, see eligibility checks, and approve or decline. Multilanguage." />
+<title>Coles Bakery Shift Swap Approvals</title>
+<style>
+  /* Theme: Tasks app look (iOS-style light), Coles red accent, matches shiftswapper.html */
+  :root {
+    color-scheme: only light;
+    --accent: #E01A22;
+    --accent-weak: #fde8e9;
+    --accent-ink: #B0141A;
+    --bg: #f2f2f6;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #6c6c70;
+    --text3: #a1a1a6;
+    --sep: #e6e6eb;
+    --red: #e5484d;
+    --red-weak: #fdecec;
+    --red-ink: #b42318;
+    --green: #1f9d55;
+    --green-weak: #e3f6ea;
+    --green-ink: #12643a;
+    --amber: #c27803;
+    --amber-weak: #fff3dd;
+    --amber-ink: #8a4b00;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: transparent;
+    font-family: var(--font);
+    font-size: 16px;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  .ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+  .ic svg { width: 100%; height: 100%; }
+
+  .widget { max-width: 640px; margin: 0 auto; background: var(--bg); border-radius: 22px; padding: 8px 16px 20px; overflow: hidden; }
+
+  /* header */
+  .hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 10px 2px 12px; }
+  .hdr h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+  .hdr__sub { color: var(--text2); font-size: 14px; margin-top: 4px; }
+  .role-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text2); background: #fff; border: 1px solid var(--sep); border-radius: 12px; padding: 4px 9px; margin-bottom: 4px; white-space: nowrap; }
+  .role-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  /* summary */
+  .sum { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .sum__tile { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--accent); color: #fff; }
+  .sum__tile .ic { width: 24px; height: 24px; }
+  .sum.is-done .sum__tile { background: var(--green); }
+  .sum__title { font-size: 17px; font-weight: 700; }
+  .sum__text { font-size: 14px; color: var(--text2); margin-top: 2px; }
+
+  /* segmented tabs */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #e4e4ea; border-radius: 10px; padding: 2px; margin-bottom: 14px; }
+  .tab { height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; transition: background .15s, box-shadow .15s; }
+  .tab.active { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .tab .count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+  .tab .count.is-quiet { background: #d1d1d6; color: var(--text); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+
+  /* request card */
+  .req { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .req__head { padding: 14px 16px 12px; }
+  .req__pills { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .req__ago { font-size: 13px; color: var(--text3); font-weight: 600; }
+  .req__when { margin: 10px 0 0; font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+  .req__meta { font-size: 14px; color: var(--text2); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .req__meta .item { display: inline-flex; align-items: center; gap: 6px; }
+  .req__meta .ic { color: var(--text3); }
+
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .pill .ic { width: 14px; height: 14px; }
+  .pill--red { background: var(--red-weak); color: var(--red-ink); }
+  .pill--amber { background: var(--amber-weak); color: var(--amber-ink); }
+  .pill--green { background: var(--green-weak); color: var(--green-ink); }
+  .pill--grey { background: #ececf1; color: var(--text2); }
+
+  /* handover */
+  .handover { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 0 16px; padding: 12px; background: var(--bg); border-radius: 14px; }
+  .person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .person--to { justify-content: flex-end; text-align: right; }
+  .person--to .avatar { order: 2; }
+  .avatar { width: 40px; height: 40px; border-radius: 12px; background: var(--accent-weak); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex: none; }
+  .avatar.is-to { background: var(--green-weak); color: var(--green-ink); }
+  .person__label { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
+  .person__name { font-size: 15px; font-weight: 650; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .person__role { font-size: 13px; color: var(--text2); }
+  .handover__arrow { width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--text2); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+  .handover__arrow .ic { width: 16px; height: 16px; }
+
+
+  /* checks */
+  .section-label { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; padding: 12px 16px 2px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+  .row + .row { border-top: 1px solid var(--sep); }
+  .row__icon { width: 32px; height: 32px; border-radius: 10px; background: var(--green-weak); color: var(--green); display: flex; align-items: center; justify-content: center; flex: none; }
+  .row__icon.is-warn { background: var(--amber-weak); color: var(--amber); }
+  .row__body { flex: 1; min-width: 0; }
+  .row__title { font-size: 15px; font-weight: 600; }
+  .row__text { font-size: 14px; color: var(--text2); margin-top: 1px; }
+
+  .proof { display: flex; align-items: center; gap: 12px; margin: 4px 16px 0; background: var(--green-weak); border-radius: 14px; padding: 12px 14px; }
+  .proof__icon { width: 36px; height: 36px; border-radius: 10px; background: #fff; color: var(--green); display: flex; align-items: center; justify-content: center; flex: none; }
+  .proof__icon .ic { width: 20px; height: 20px; }
+  .proof__title { font-size: 15px; font-weight: 700; color: var(--green-ink); }
+  .proof__text { font-size: 13px; color: var(--text2); margin-top: 1px; }
+  .proof.is-declined { background: var(--red-weak); }
+  .proof.is-declined .proof__icon { color: var(--red); }
+  .proof.is-declined .proof__title { color: var(--red-ink); }
+
+  /* buttons */
+  .actions { display: flex; gap: 8px; padding: 14px 16px 16px; }
+  .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 16px; border-radius: 14px; font-family: inherit; font-size: 15px; font-weight: 650; border: 0; white-space: nowrap; transition: opacity .15s, background .15s; }
+  .btn:active { opacity: .8; }
+  .btn .ic { width: 18px; height: 18px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-ink); }
+  .btn-secondary { background: var(--accent-weak); color: var(--accent); }
+  .btn-danger { background: var(--red-weak); color: var(--red-ink); }
+  .btn-ghost { background: transparent; color: var(--text2); height: 36px; font-size: 14px; }
+  .req--done .actions { padding-top: 6px; }
+  .req--done .proof { margin-top: 12px; }
+
+  .empty { text-align: center; color: var(--text2); padding: 36px 16px; font-size: 15px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+  .empty .big { width: 48px; height: 48px; border-radius: 14px; background: var(--green-weak); color: var(--green); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+  .empty .big .ic { width: 24px; height: 24px; }
+  .reset-row { display: flex; justify-content: center; margin-top: 8px; }
+
+  /* toast */
+  .toast { position: fixed; left: 50%; bottom: 28px; z-index: 1000; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: rgba(28, 28, 30, .92); color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 15px; font-weight: 600; max-width: 86%; text-align: center; transition: opacity .2s, transform .2s; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* bottom sheet */
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, .32); display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet { width: 100%; max-width: 640px; margin: 0 auto; background: var(--bg); border-radius: 22px 22px 0 0; transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); padding-bottom: env(safe-area-inset-bottom); max-height: 92%; overflow-y: auto; }
+  .sheet-backdrop.show .sheet { transform: none; }
+  .sheet__grab { width: 38px; height: 5px; border-radius: 3px; background: #c7c7cc; margin: 8px auto 0; }
+  .sheet__head { padding: 10px 16px 6px; font-size: 20px; font-weight: 750; }
+  .sheet__body { padding: 4px 16px 0; font-size: 15px; line-height: 1.45; color: var(--text2); }
+  .sheet__body p { margin: 0 0 12px; }
+  .sheet__card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin: 0 0 14px; color: var(--text); }
+  .sheet__card strong { font-size: 17px; font-weight: 650; }
+  .sheet__label { display: block; font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin: 0 2px 6px; }
+  .opts { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+  .opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; font-size: 16px; color: var(--text); }
+  .opt + .opt { border-top: 1px solid var(--sep); }
+  .opt__radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #c7c7cc; flex: none; transition: border .15s; }
+  .opt.is-on .opt__radio { border: 7px solid var(--accent); }
+  textarea { width: 100%; min-height: 88px; border: 1px solid var(--sep); border-radius: 14px; padding: 12px 14px; background: #fff; font: inherit; font-size: 16px; line-height: 1.4; color: var(--text); resize: vertical; outline: none; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  .sheet__actions { display: flex; gap: 10px; padding: 14px 16px 20px; }
+  .sheet__actions .btn { height: 50px; font-size: 17px; }
+  .sheet__actions #sheet-cancel { background: #e4e4ea; color: var(--text); }
+
+  @media (max-width: 520px) {
+    .tab { font-size: 13px; gap: 4px; }
+    .tab .count { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }
+    .handover { grid-template-columns: 1fr; }
+    .person--to { justify-content: flex-start; text-align: left; }
+    .person--to .avatar { order: 0; }
+    .handover__arrow { transform: rotate(90deg); margin-left: 5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget">
+  <div class="hdr">
+    <div>
+      <h1 data-i18n="title">Swap Approvals</h1>
+      <div class="hdr__sub">Coles Toowoomba Grand Central &middot; <span data-i18n="dept">Bakery</span></div>
+    </div>
+    <span class="role-tag" data-i18n="roleTag">Team Leader</span>
+  </div>
+
+  <div class="sum" id="sum">
+    <div class="sum__tile" id="sum-icon"></div>
+    <div>
+      <div class="sum__title" id="sum-title"></div>
+      <div class="sum__text" id="sum-text"></div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="pending" role="tab"><span data-i18n="tabPending">To review</span> <span class="count" id="count-pending">0</span></button>
+    <button class="tab" data-tab="approved" role="tab"><span data-i18n="tabApproved">Approved</span> <span class="count is-quiet" id="count-approved">0</span></button>
+    <button class="tab" data-tab="declined" role="tab"><span data-i18n="tabDeclined">Declined</span> <span class="count is-quiet" id="count-declined">0</span></button>
+  </div>
+
+  <div class="panel active" id="panel-pending"><div class="list" id="list-pending"></div></div>
+  <div class="panel" id="panel-approved"><div class="list" id="list-approved"></div></div>
+  <div class="panel" id="panel-declined"><div class="list" id="list-declined"></div></div>
+
+  <div class="reset-row"><button class="btn btn-ghost" id="reset" type="button" data-i18n="btnReset">Reset demo</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="sheet-backdrop" id="sheet">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet__grab"></div>
+    <div class="sheet__head" id="sheet-title"></div>
+    <div class="sheet__body" id="sheet-body"></div>
+    <div class="sheet__actions">
+      <button class="btn btn-secondary" id="sheet-cancel" type="button" data-i18n="btnCancel">Cancel</button>
+      <button class="btn btn-primary" id="sheet-confirm" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ===== Language detection =====
+  const LANG = (() => {
+    const l = navigator.language || '';
+    if (l.startsWith('de')) return 'de';
+    if (l.startsWith('fr')) return 'fr';
+    if (l.startsWith('es')) return 'es';
+    if (l.startsWith('ja')) return 'ja';
+    if (l === 'en-GB')      return 'en-GB';
+    return 'en-US';
+  })();
+  document.documentElement.lang = LANG;
+  const LOCALE = { 'de': 'de-DE', 'fr': 'fr-FR', 'es': 'es-ES', 'ja': 'ja-JP', 'en-GB': 'en-GB', 'en-US': 'en-US' }[LANG];
+
+  // ===== Translations =====
+  const EN = {
+    title: 'Swap Approvals', dept: 'Bakery', roleTag: 'Team Leader',
+    tabPending: 'To review', tabApproved: 'Approved', tabDeclined: 'Declined',
+    sumOne: '1 takeover needs your review', sumMany: '{n} takeovers need your review',
+    sumText: 'Next shift affected: {date}',
+    sumNone: "You're all caught up", sumNoneText: 'No shift takeovers waiting for review.',
+    urgencyHigh: 'High urgency', urgencyMedium: 'Medium urgency', urgencyLow: 'Low urgency',
+    agoHours: 'Requested {n}h ago', agoDays: 'Requested {n}d ago',
+    givesAway: 'Gives away', takesOver: 'Takes over',
+    noteFrom: '{name}', checks: 'Eligibility checks',
+    chkCert: 'Certification', chkCertOk: 'Holds {cert}, valid to {date}',
+    chkSkills: 'Bakery skills', chkSkillsOk: 'Trained in {tasks}',
+    chkHours: 'Weekly hours', chkHoursOk: '{from}h → {to}h of {max}h limit',
+    chkRest: 'Rest between shifts', chkRestOk: '{n}h break after previous shift',
+    readyTitle: 'Ready to approve', readyText: 'All 4 checks passed',
+    approvedTitle: 'Approved — roster updated', declinedTitle: 'Declined',
+    decidedOn: 'Decided {date}',
+    btnApprove: 'Approve', btnDecline: 'Decline', btnCancel: 'Cancel', btnReset: 'Reset demo',
+    sheetApproveTitle: 'Approve takeover?',
+    sheetApproveText: '{to} will take over {from}’s shift. The roster updates straight away and both are notified.',
+    lblMessage: 'Message to {to} and {from} (optional)', phMessage: 'e.g. Thanks for covering, {first}!',
+    btnConfirmApprove: 'Approve takeover',
+    sheetDeclineTitle: 'Decline request?',
+    sheetDeclineText: '{from} keeps the shift. {to} is told why it was declined.',
+    lblDeclineReason: 'Reason', decSkills: 'Shift needs a different skill mix', decHours: 'Would go over the hours limit', decCover: 'Cover already arranged', decOther: 'Other reason',
+    lblNote: 'Note (optional)', phNote: 'Add a short explanation…',
+    btnConfirmDecline: 'Decline request',
+    nowHas: '{name} now has the shift', toastApproved: 'Approved — {name} now has the shift', toastDeclined: 'Declined — {name} has been notified', toastReset: 'Demo data restored',
+    emptyPending: 'Nothing to review', emptyApproved: 'No approved takeovers yet', emptyDeclined: 'No declined takeovers',
+    taskBread: 'Bread Bake-off', taskPastry: 'Pastry Proofing', taskCake: 'Cake Decorating', taskCounter: 'Counter Service', taskStock: 'Stocktake', taskOven: 'Oven Cleaning',
+    roleBaker: 'Baker', rolePastry: 'Pastry Chef', roleCake: 'Cake Decorator', roleAssistant: 'Bakery Assistant',
+    certFood: 'Food Safety Supervisor', certAllergen: 'Allergen Handling',
+    and: 'and',
+  };
+  const T = {
+    'en-US': EN,
+    'en-GB': Object.assign({}, EN, {
+      chkSkillsOk: 'Trained in {tasks}',
+      sheetApproveText: '{to} will take over {from}’s shift. The rota updates straight away and both are notified.',
+      approvedTitle: 'Approved — rota updated'
+    }),
+    de: {
+      title: 'Tauschfreigaben', dept: 'Bäckerei', roleTag: 'Teamleitung',
+      tabPending: 'Zu prüfen', tabApproved: 'Freigegeben', tabDeclined: 'Abgelehnt',
+      sumOne: '1 Übernahme wartet auf dich', sumMany: '{n} Übernahmen warten auf dich',
+      sumText: 'Nächste betroffene Schicht: {date}',
+      sumNone: 'Alles erledigt', sumNoneText: 'Keine Schichtübernahmen offen.',
+      urgencyHigh: 'Hohe Dringlichkeit', urgencyMedium: 'Mittlere Dringlichkeit', urgencyLow: 'Geringe Dringlichkeit',
+      agoHours: 'Vor {n} Std. angefragt', agoDays: 'Vor {n} Tagen angefragt',
+      givesAway: 'Gibt ab', takesOver: 'Übernimmt',
+      noteFrom: '{name}', checks: 'Eignungsprüfung',
+      chkCert: 'Zertifikat', chkCertOk: '{cert}, gültig bis {date}',
+      chkSkills: 'Bäckerei-Kenntnisse', chkSkillsOk: 'Geschult in {tasks}',
+      chkHours: 'Wochenstunden', chkHoursOk: '{from} Std. → {to} Std. von max. {max} Std.',
+      chkRest: 'Ruhezeit', chkRestOk: '{n} Std. Pause nach der vorherigen Schicht',
+      readyTitle: 'Bereit zur Freigabe', readyText: 'Alle 4 Prüfungen bestanden',
+      approvedTitle: 'Freigegeben — Dienstplan aktualisiert', declinedTitle: 'Abgelehnt',
+      decidedOn: 'Entschieden am {date}',
+      btnApprove: 'Freigeben', btnDecline: 'Ablehnen', btnCancel: 'Abbrechen', btnReset: 'Demo zurücksetzen',
+      sheetApproveTitle: 'Übernahme freigeben?',
+      sheetApproveText: '{to} übernimmt die Schicht von {from}. Der Dienstplan wird sofort aktualisiert und beide werden benachrichtigt.',
+      lblMessage: 'Nachricht an {to} und {from} (optional)', phMessage: 'z. B. Danke fürs Einspringen, {first}!',
+      btnConfirmApprove: 'Übernahme freigeben',
+      sheetDeclineTitle: 'Anfrage ablehnen?',
+      sheetDeclineText: '{from} behält die Schicht. {to} erfährt den Grund der Ablehnung.',
+      lblDeclineReason: 'Grund', decSkills: 'Schicht braucht andere Kenntnisse', decHours: 'Würde das Stundenlimit überschreiten', decCover: 'Vertretung bereits geregelt', decOther: 'Anderer Grund',
+      lblNote: 'Notiz (optional)', phNote: 'Kurze Begründung hinzufügen…',
+      btnConfirmDecline: 'Anfrage ablehnen',
+      nowHas: '{name} hat jetzt die Schicht', toastApproved: 'Freigegeben — {name} hat jetzt die Schicht', toastDeclined: 'Abgelehnt — {name} wurde benachrichtigt', toastReset: 'Demodaten wiederhergestellt',
+      emptyPending: 'Nichts zu prüfen', emptyApproved: 'Noch keine freigegebenen Übernahmen', emptyDeclined: 'Keine abgelehnten Übernahmen',
+      taskBread: 'Brotbacken', taskPastry: 'Gebäck-Gären', taskCake: 'Tortendekoration', taskCounter: 'Theke', taskStock: 'Inventur', taskOven: 'Ofenreinigung',
+      roleBaker: 'Bäcker:in', rolePastry: 'Konditor:in', roleCake: 'Tortendekorateur:in', roleAssistant: 'Bäckerei-Aushilfe',
+      certFood: 'Lebensmittelsicherheits-Aufsicht', certAllergen: 'Allergen-Handhabung',
+      and: 'und',
+    },
+    fr: {
+      title: 'Validation des échanges', dept: 'Boulangerie', roleTag: "Chef d'équipe",
+      tabPending: 'À valider', tabApproved: 'Approuvés', tabDeclined: 'Refusés',
+      sumOne: '1 reprise de quart à valider', sumMany: '{n} reprises de quart à valider',
+      sumText: 'Prochain quart concerné : {date}',
+      sumNone: 'Tout est à jour', sumNoneText: 'Aucune reprise de quart en attente.',
+      urgencyHigh: 'Urgence élevée', urgencyMedium: 'Urgence moyenne', urgencyLow: 'Urgence faible',
+      agoHours: 'Demandé il y a {n} h', agoDays: 'Demandé il y a {n} j',
+      givesAway: 'Cède', takesOver: 'Reprend',
+      noteFrom: '{name}', checks: "Contrôles d'éligibilité",
+      chkCert: 'Certification', chkCertOk: "{cert}, valable jusqu'au {date}",
+      chkSkills: 'Compétences boulangerie', chkSkillsOk: 'Formé·e à : {tasks}',
+      chkHours: 'Heures hebdomadaires', chkHoursOk: '{from} h → {to} h sur {max} h max.',
+      chkRest: 'Repos entre deux quarts', chkRestOk: '{n} h de pause après le quart précédent',
+      readyTitle: 'Prêt à approuver', readyText: 'Les 4 contrôles sont validés',
+      approvedTitle: 'Approuvé — planning mis à jour', declinedTitle: 'Refusé',
+      decidedOn: 'Décidé le {date}',
+      btnApprove: 'Approuver', btnDecline: 'Refuser', btnCancel: 'Annuler', btnReset: 'Réinitialiser la démo',
+      sheetApproveTitle: 'Approuver la reprise ?',
+      sheetApproveText: '{to} reprendra le quart de {from}. Le planning est mis à jour immédiatement et les deux sont avertis.',
+      lblMessage: 'À {to} et {from} (facultatif)', phMessage: 'p. ex. Merci pour le coup de main, {first} !',
+      btnConfirmApprove: 'Approuver la reprise',
+      sheetDeclineTitle: 'Refuser la demande ?',
+      sheetDeclineText: '{from} garde le quart. {to} est informé·e du motif du refus.',
+      lblDeclineReason: 'Motif', decSkills: "Le quart demande d'autres compétences", decHours: 'Dépasserait la limite d’heures', decCover: 'Remplacement déjà prévu', decOther: 'Autre motif',
+      lblNote: 'Note (facultatif)', phNote: 'Ajouter une courte explication…',
+      btnConfirmDecline: 'Refuser la demande',
+      nowHas: '{name} a maintenant le quart', toastApproved: 'Approuvé — {name} a maintenant le quart', toastDeclined: 'Refusé — {name} a été averti·e', toastReset: 'Données de démo restaurées',
+      emptyPending: 'Rien à valider', emptyApproved: 'Aucune reprise approuvée', emptyDeclined: 'Aucune reprise refusée',
+      taskBread: 'Cuisson du pain', taskPastry: 'Pousse des viennoiseries', taskCake: 'Décoration de gâteaux', taskCounter: 'Service au comptoir', taskStock: 'Inventaire', taskOven: 'Nettoyage du four',
+      roleBaker: 'Boulanger·ère', rolePastry: 'Pâtissier·ère', roleCake: 'Décorateur·trice', roleAssistant: 'Assistant·e boulangerie',
+      certFood: 'Superviseur sécurité alimentaire', certAllergen: 'Gestion des allergènes',
+      and: 'et',
+    },
+    es: {
+      title: 'Aprobación de cambios', dept: 'Panadería', roleTag: 'Responsable',
+      tabPending: 'Por revisar', tabApproved: 'Aprobados', tabDeclined: 'Rechazados',
+      sumOne: '1 cesión de turno por revisar', sumMany: '{n} cesiones de turno por revisar',
+      sumText: 'Próximo turno afectado: {date}',
+      sumNone: 'Todo al día', sumNoneText: 'No hay cesiones de turno pendientes.',
+      urgencyHigh: 'Urgencia alta', urgencyMedium: 'Urgencia media', urgencyLow: 'Urgencia baja',
+      agoHours: 'Solicitado hace {n} h', agoDays: 'Solicitado hace {n} d',
+      givesAway: 'Cede', takesOver: 'Asume',
+      noteFrom: '{name}', checks: 'Comprobaciones',
+      chkCert: 'Certificación', chkCertOk: '{cert}, válida hasta {date}',
+      chkSkills: 'Habilidades de panadería', chkSkillsOk: 'Formado/a en {tasks}',
+      chkHours: 'Horas semanales', chkHoursOk: '{from} h → {to} h de un máx. de {max} h',
+      chkRest: 'Descanso entre turnos', chkRestOk: '{n} h de descanso tras el turno anterior',
+      readyTitle: 'Listo para aprobar', readyText: 'Las 4 comprobaciones están OK',
+      approvedTitle: 'Aprobado — cuadrante actualizado', declinedTitle: 'Rechazado',
+      decidedOn: 'Decidido el {date}',
+      btnApprove: 'Aprobar', btnDecline: 'Rechazar', btnCancel: 'Cancelar', btnReset: 'Restablecer demo',
+      sheetApproveTitle: '¿Aprobar la cesión?',
+      sheetApproveText: '{to} asumirá el turno de {from}. El cuadrante se actualiza al momento y ambos reciben aviso.',
+      lblMessage: 'Mensaje para {to} y {from} (opcional)', phMessage: 'p. ej. ¡Gracias por cubrir, {first}!',
+      btnConfirmApprove: 'Aprobar cesión',
+      sheetDeclineTitle: '¿Rechazar la solicitud?',
+      sheetDeclineText: '{from} mantiene el turno. {to} recibirá el motivo del rechazo.',
+      lblDeclineReason: 'Motivo', decSkills: 'El turno necesita otras habilidades', decHours: 'Superaría el límite de horas', decCover: 'Ya hay cobertura', decOther: 'Otro motivo',
+      lblNote: 'Nota (opcional)', phNote: 'Añade una breve explicación…',
+      btnConfirmDecline: 'Rechazar solicitud',
+      nowHas: '{name} ya tiene el turno', toastApproved: 'Aprobado — {name} ya tiene el turno', toastDeclined: 'Rechazado — {name} ha sido avisado/a', toastReset: 'Datos de demo restablecidos',
+      emptyPending: 'Nada por revisar', emptyApproved: 'Aún no hay cesiones aprobadas', emptyDeclined: 'No hay cesiones rechazadas',
+      taskBread: 'Horneado de pan', taskPastry: 'Fermentación de bollería', taskCake: 'Decoración de tartas', taskCounter: 'Atención al mostrador', taskStock: 'Inventario', taskOven: 'Limpieza del horno',
+      roleBaker: 'Panadero/a', rolePastry: 'Pastelero/a', roleCake: 'Decorador/a de tartas', roleAssistant: 'Auxiliar de panadería',
+      certFood: 'Supervisor de seguridad alimentaria', certAllergen: 'Manejo de alérgenos',
+      and: 'y',
+    },
+    ja: {
+      title: 'シフト交換の承認', dept: 'ベーカリー', roleTag: 'チームリーダー',
+      tabPending: '未確認', tabApproved: '承認済み', tabDeclined: '却下',
+      sumOne: '確認待ちの引き継ぎが1件あります', sumMany: '確認待ちの引き継ぎが{n}件あります',
+      sumText: '対象の次のシフト：{date}',
+      sumNone: 'すべて対応済み', sumNoneText: '確認待ちの引き継ぎはありません。',
+      urgencyHigh: '緊急度：高', urgencyMedium: '緊急度：中', urgencyLow: '緊急度：低',
+      agoHours: '{n}時間前に申請', agoDays: '{n}日前に申請',
+      givesAway: '譲る人', takesOver: '引き受ける人',
+      noteFrom: '{name}', checks: '適格性チェック',
+      chkCert: '資格', chkCertOk: '{cert}（{date}まで有効）',
+      chkSkills: 'ベーカリースキル', chkSkillsOk: '{tasks}の研修済み',
+      chkHours: '週の勤務時間', chkHoursOk: '{from}時間 → {to}時間（上限{max}時間）',
+      chkRest: 'シフト間の休息', chkRestOk: '前のシフトから{n}時間の休息',
+      readyTitle: '承認できます', readyText: '4つのチェックすべて問題なし',
+      approvedTitle: '承認済み — シフト表を更新', declinedTitle: '却下',
+      decidedOn: '{date}に決定',
+      btnApprove: '承認', btnDecline: '却下', btnCancel: 'キャンセル', btnReset: 'デモをリセット',
+      sheetApproveTitle: '引き継ぎを承認しますか？',
+      sheetApproveText: '{to}さんが{from}さんのシフトを引き受けます。シフト表はすぐに更新され、両名に通知されます。',
+      lblMessage: '{to}さんと{from}さんへのメッセージ（任意）', phMessage: '例：{first}さん、代わりをありがとう！',
+      btnConfirmApprove: '引き継ぎを承認',
+      sheetDeclineTitle: '申請を却下しますか？',
+      sheetDeclineText: 'シフトは{from}さんのままです。{to}さんに却下理由が伝えられます。',
+      lblDeclineReason: '理由', decSkills: '別のスキルが必要', decHours: '勤務時間の上限を超える', decCover: 'すでに代わりがいる', decOther: 'その他',
+      lblNote: 'メモ（任意）', phNote: '短い説明を追加…',
+      btnConfirmDecline: '申請を却下',
+      nowHas: '{name}さんがシフトを担当します', toastApproved: '承認しました — {name}さんがシフトを担当します', toastDeclined: '却下しました — {name}さんに通知しました', toastReset: 'デモデータを復元しました',
+      emptyPending: '確認待ちはありません', emptyApproved: '承認済みの引き継ぎはまだありません', emptyDeclined: '却下した引き継ぎはありません',
+      taskBread: 'パン焼成', taskPastry: 'ペストリー発酵', taskCake: 'ケーキデコレーション', taskCounter: 'カウンター接客', taskStock: '棚卸し', taskOven: 'オーブン清掃',
+      roleBaker: 'ベーカー', rolePastry: 'パティシエ', roleCake: 'ケーキデコレーター', roleAssistant: 'ベーカリーアシスタント',
+      certFood: '食品衛生責任者', certAllergen: 'アレルゲン対応',
+      and: 'と',
+    }
+  };
+  const t = T[LANG] || T['en-US'];
+  const fmt = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && p[k] != null) ? p[k] : '');
+
+  const dateFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
+  const longDateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+
+  // ===== Icons =====
+  const svg = (d) => '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg></span>';
+  const ICON = {
+    cal: svg('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    cert: svg('<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+    x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    swap: svg('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
+    inbox: svg('<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>'),
+    clockBig: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    skills: svg('<path d="M4 19h16M6 15c0-4 2.7-7 6-7s6 3 6 7"/><path d="M12 8V5"/>'),
+    hours: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')
+  };
+
+  // ===== Data =====
+  const STORAGE_KEY = 'coles_bakery_swap_approvals_v2';
+  const STORE_NAME = 'Coles Toowoomba Grand Central';
+
+  function isoInDays(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function seed() {
+    return [
+      {
+        id: 'take-1001',
+        status: 'pending',
+        date: isoInDays(2), start: '04:00', end: '12:00',
+        tasks: ['taskBread', 'taskOven'],
+        urgency: 'high',
+        certKey: 'certFood',
+        requestedHoursAgo: 2,
+        from: { name: 'Selina Pitt', roleKey: 'roleBaker' },
+        to:   { name: 'Kumail Anis', roleKey: 'roleBaker',
+                certValidTo: isoInDays(102), hoursFrom: 28, hoursTo: 36, hoursMax: 38, restHours: 14 }
+      },
+      {
+        id: 'take-0994',
+        status: 'approved',
+        decidedOn: isoInDays(-5),
+        date: isoInDays(-3), start: '05:00', end: '11:30',
+        tasks: ['taskPastry', 'taskCounter'],
+        urgency: 'medium',
+        certKey: 'certAllergen',
+        from: { name: 'Davide Bonchamp', roleKey: 'rolePastry' },
+        to:   { name: 'Maria Apathangelou', roleKey: 'roleCake' }
+      }
+    ];
+  }
+
+  let items = load();
+  function load() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+    return seed();
+  }
+  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {} }
+
+  // ===== Helpers =====
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = (n) => n.split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const first = (n) => n.split(/\s+/)[0];
+  const fmtDate = (iso) => dateFmt.format(new Date(iso + 'T00:00:00'));
+  const fmtLong = (iso) => longDateFmt.format(new Date(iso + 'T00:00:00'));
+  function joinList(arr) {
+    if (arr.length < 2) return arr.join('');
+    if (LANG === 'ja') return arr.join('、');
+    return arr.slice(0, -1).join(', ') + ' ' + t.and + ' ' + arr[arr.length - 1];
+  }
+  function urgencyPill(u) {
+    const cls = u === 'high' ? 'pill--red' : u === 'medium' ? 'pill--amber' : 'pill--green';
+    const key = u === 'high' ? 'urgencyHigh' : u === 'medium' ? 'urgencyMedium' : 'urgencyLow';
+    return '<span class="pill ' + cls + '">' + esc(t[key]) + '</span>';
+  }
+
+  // ===== Rendering =====
+  function applyTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.dataset.i18n; if (t[k]) el.textContent = t[k]; });
+    document.title = t.title;
+  }
+
+  function requestCard(r) {
+    const tasks = r.tasks.map(k => t[k] || k);
+    let head =
+      '<div class="req__head">' +
+        '<div class="req__pills">' +
+          (r.status === 'pending' ? urgencyPill(r.urgency) : (r.status === 'approved'
+            ? '<span class="pill pill--green">' + ICON.check + esc(t.tabApproved) + '</span>'
+            : '<span class="pill pill--red">' + ICON.x + esc(t.tabDeclined) + '</span>')) +
+          '<span class="req__ago">' + esc(r.status === 'pending'
+            ? fmt(t.agoHours, { n: r.requestedHoursAgo || 1 })
+            : fmt(t.decidedOn, { date: fmtDate(r.decidedOn) })) + '</span>' +
+        '</div>' +
+        '<h2 class="req__when">' + esc(fmtDate(r.date)) + ' · ' + esc(r.start) + '–' + esc(r.end) + '</h2>' +
+        '<div class="req__meta">' +
+          '<span class="item">' + ICON.skills + esc(tasks.join(', ')) + '</span>' +
+          (r.certKey ? '<span class="item">' + ICON.cert + esc(t[r.certKey]) + '</span>' : '') +
+        '</div>' +
+      '</div>';
+
+    const handover =
+      '<div class="handover">' +
+        '<div class="person">' +
+          '<div class="avatar">' + initials(r.from.name) + '</div>' +
+          '<div style="min-width:0"><div class="person__label">' + esc(t.givesAway) + '</div>' +
+          '<div class="person__name">' + esc(r.from.name) + '</div>' +
+          '<div class="person__role">' + esc(t[r.from.roleKey]) + '</div></div>' +
+        '</div>' +
+        '<div class="handover__arrow">' + ICON.arrow + '</div>' +
+        '<div class="person person--to">' +
+          '<div class="avatar is-to">' + initials(r.to.name) + '</div>' +
+          '<div style="min-width:0"><div class="person__label">' + esc(t.takesOver) + '</div>' +
+          '<div class="person__name">' + esc(r.to.name) + '</div>' +
+          '<div class="person__role">' + esc(t[r.to.roleKey]) + '</div></div>' +
+        '</div>' +
+      '</div>';
+
+    let body = '';
+    if (r.status === 'pending') {
+      const row = (icon, title, text) =>
+        '<div class="row"><div class="row__icon">' + icon + '</div><div class="row__body"><div class="row__title">' + esc(title) + '</div><div class="row__text">' + esc(text) + '</div></div></div>';
+      body =
+        '<div class="section-label">' + esc(t.checks) + '</div>' +
+        row(ICON.cert, t.chkCert, fmt(t.chkCertOk, { cert: t[r.certKey], date: fmtLong(r.to.certValidTo) })) +
+        row(ICON.skills, t.chkSkills, fmt(t.chkSkillsOk, { tasks: joinList(tasks) })) +
+        row(ICON.hours, t.chkHours, fmt(t.chkHoursOk, { from: r.to.hoursFrom, to: r.to.hoursTo, max: r.to.hoursMax })) +
+        row(ICON.moon, t.chkRest, fmt(t.chkRestOk, { n: r.to.restHours })) +
+        '<div class="proof"><div class="proof__icon">' + ICON.check + '</div><div><div class="proof__title">' + esc(t.readyTitle) + '</div><div class="proof__text">' + esc(t.readyText) + '</div></div></div>' +
+        '<div class="actions">' +
+          '<button class="btn btn-danger" type="button" data-decline="' + r.id + '">' + ICON.x + esc(t.btnDecline) + '</button>' +
+          '<button class="btn btn-primary" type="button" data-approve="' + r.id + '">' + ICON.check + esc(t.btnApprove) + '</button>' +
+        '</div>';
+    } else if (r.status === 'approved') {
+      body = '<div class="proof"><div class="proof__icon">' + ICON.check + '</div><div><div class="proof__title">' + esc(t.approvedTitle) + '</div><div class="proof__text">' + esc(fmt(t.nowHas, { name: r.to.name })) + '</div></div></div><div style="height:16px"></div>';
+    } else {
+      body = '<div class="proof is-declined"><div class="proof__icon">' + ICON.x + '</div><div><div class="proof__title">' + esc(t.declinedTitle) + '</div><div class="proof__text">' + esc(t[r.declineKey] || '') + '</div></div></div><div style="height:16px"></div>';
+    }
+
+    return '<div class="req' + (r.status !== 'pending' ? ' req--done' : '') + '">' + head + handover + body + '</div>';
+  }
+
+  function emptyHTML(icon, text) {
+    return '<div class="empty"><div class="big">' + icon + '</div><b>' + esc(text) + '</b></div>';
+  }
+
+  function render() {
+    const by = s => items.filter(r => r.status === s);
+    const pending = by('pending'), approved = by('approved'), declined = by('declined');
+
+    document.getElementById('count-pending').textContent = pending.length;
+    document.getElementById('count-approved').textContent = approved.length;
+    document.getElementById('count-declined').textContent = declined.length;
+    document.getElementById('count-pending').classList.toggle('is-quiet', !pending.length);
+
+    const sum = document.getElementById('sum');
+    if (pending.length) {
+      const next = pending.slice().sort((a, b) => a.date.localeCompare(b.date))[0];
+      sum.classList.remove('is-done');
+      document.getElementById('sum-icon').innerHTML = ICON.swap;
+      document.getElementById('sum-title').textContent = pending.length === 1 ? t.sumOne : fmt(t.sumMany, { n: pending.length });
+      document.getElementById('sum-text').textContent = fmt(t.sumText, { date: fmtDate(next.date) + ', ' + next.start });
+    } else {
+      sum.classList.add('is-done');
+      document.getElementById('sum-icon').innerHTML = ICON.check;
+      document.getElementById('sum-title').textContent = t.sumNone;
+      document.getElementById('sum-text').textContent = t.sumNoneText;
+    }
+
+    document.getElementById('list-pending').innerHTML = pending.length ? pending.map(requestCard).join('') : emptyHTML(ICON.check, t.emptyPending);
+    document.getElementById('list-approved').innerHTML = approved.length ? approved.map(requestCard).join('') : emptyHTML(ICON.inbox, t.emptyApproved);
+    document.getElementById('list-declined').innerHTML = declined.length ? declined.map(requestCard).join('') : emptyHTML(ICON.inbox, t.emptyDeclined);
+  }
+
+  // ===== Tabs =====
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(x => x.classList.toggle('active', x.id === 'panel-' + name));
+  }
+  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => showTab(tab.dataset.tab)));
+
+  // ===== Sheet =====
+  const sheet = document.getElementById('sheet');
+  let sheetAction = null;
+  let declineKey = 'decSkills';
+
+  function openSheet(kind, r) {
+    const p = { from: r.from.name, to: r.to.name, first: first(r.to.name) };
+    const summary =
+      '<div class="sheet__card"><strong>' + esc(fmtDate(r.date)) + ' · ' + esc(r.start) + '–' + esc(r.end) + '</strong><br>' +
+      esc(r.from.name) + ' → ' + esc(r.to.name) + '<br>' +
+      esc(r.tasks.map(k => t[k]).join(', ')) + '</div>';
+    const confirm = document.getElementById('sheet-confirm');
+
+    if (kind === 'approve') {
+      document.getElementById('sheet-title').textContent = t.sheetApproveTitle;
+      document.getElementById('sheet-body').innerHTML =
+        '<p>' + esc(fmt(t.sheetApproveText, p)) + '</p>' + summary +
+        '<label class="sheet__label" for="sheet-note">' + esc(fmt(t.lblMessage, { to: first(r.to.name), from: first(r.from.name) })) + '</label>' +
+        '<textarea id="sheet-note" placeholder="' + esc(fmt(t.phMessage, p)) + '"></textarea>';
+      confirm.className = 'btn btn-primary';
+      confirm.textContent = t.btnConfirmApprove;
+    } else {
+      declineKey = 'decSkills';
+      const opt = (k) => '<button type="button" class="opt' + (k === declineKey ? ' is-on' : '') + '" data-opt="' + k + '"><span class="opt__radio"></span>' + esc(t[k]) + '</button>';
+      document.getElementById('sheet-title').textContent = t.sheetDeclineTitle;
+      document.getElementById('sheet-body').innerHTML =
+        '<p>' + esc(fmt(t.sheetDeclineText, p)) + '</p>' + summary +
+        '<span class="sheet__label">' + esc(t.lblDeclineReason) + '</span>' +
+        '<div class="opts" id="opts">' + ['decSkills', 'decHours', 'decCover', 'decOther'].map(opt).join('') + '</div>' +
+        '<label class="sheet__label" for="sheet-note">' + esc(t.lblNote) + '</label>' +
+        '<textarea id="sheet-note" placeholder="' + esc(t.phNote) + '"></textarea>';
+      confirm.className = 'btn btn-danger';
+      confirm.textContent = t.btnConfirmDecline;
+      document.getElementById('opts').addEventListener('click', (e) => {
+        const b = e.target.closest('.opt');
+        if (!b) return;
+        declineKey = b.dataset.opt;
+        document.querySelectorAll('#opts .opt').forEach(o => o.classList.toggle('is-on', o === b));
+      });
+    }
+    sheetAction = { kind, id: r.id };
+    sheet.classList.add('show');
+  }
+  function closeSheet() { sheet.classList.remove('show'); sheetAction = null; }
+
+  document.getElementById('sheet-cancel').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+  document.getElementById('sheet-confirm').addEventListener('click', () => {
+    if (!sheetAction) return;
+    const r = items.find(x => x.id === sheetAction.id);
+    if (!r) return closeSheet();
+    r.decidedOn = new Date().toISOString().slice(0, 10);
+    if (sheetAction.kind === 'approve') {
+      r.status = 'approved';
+      toast(fmt(t.toastApproved, { name: r.to.name }));
+    } else {
+      r.status = 'declined';
+      r.declineKey = declineKey;
+      toast(fmt(t.toastDeclined, { name: r.to.name }));
+    }
+    const kind = sheetAction.kind;
+    save();
+    closeSheet();
+    render();
+    showTab(kind === 'approve' ? 'approved' : 'declined');
+  });
+
+  document.getElementById('widget').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-approve]');
+    const d = e.target.closest('[data-decline]');
+    const id = a ? a.dataset.approve : d ? d.dataset.decline : null;
+    if (!id) return;
+    const r = items.find(x => x.id === id);
+    if (r) openSheet(a ? 'approve' : 'decline', r);
+  });
+
+  document.getElementById('reset').addEventListener('click', () => {
+    items = seed();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    render();
+    showTab('pending');
+    toast(t.toastReset);
+  });
+
+  // ===== Toast =====
+  let toastTimer;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  // ===== Init =====
+  applyTranslations();
+  render();
+})();
+</script>
+
+</body>
+</html>
