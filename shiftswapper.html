@@ -7,229 +7,228 @@
 <meta name="widget-description" content="Coles Bakery team at Toowoomba Grand Central can post shifts for swap, browse available swaps, and request a swap directly from the widget. Multilanguage." />
 <title>Coles Bakery Shift Swapper</title>
 <style>
+  /* Theme: Tasks app look (iOS-style light) */
   :root {
-    --coles-red: #E01A22;
-    --coles-red-dark: #B0141A;
-    --coles-yellow: #FFD400;
-    --bakery-cream: #FFF8EC;
-    --bakery-brown: #6B3F1D;
-    --ink: #1F2937;
-    --ink-soft: #4B5563;
-    --muted: #6B7280;
-    --line: #E5E7EB;
-    --bg: #FFFFFF;
-    --chip-bg: #FFF1E0;
-    --success: #16A34A;
-    --warning: #D97706;
-    --radius: 14px;
-    --shadow: 0 6px 18px rgba(17, 24, 39, 0.08);
+    color-scheme: only light;
+    --accent: #E01A22;
+    --accent-weak: #fde8e9;
+    --accent-ink: #B0141A;
+    --bg: #f2f2f6;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #6c6c70;
+    --text3: #a1a1a6;
+    --sep: #e6e6eb;
+    --red: #e5484d;
+    --red-weak: #fdecec;
+    --red-ink: #b42318;
+    --green: #1f9d55;
+    --green-weak: #e3f6ea;
+    --green-ink: #12643a;
+    --amber: #c27803;
+    --amber-weak: #fff3dd;
+    --amber-ink: #8a4b00;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
   html, body {
-    margin: 0;
-    padding: 0;
+    margin: 0; padding: 0;
     background: transparent;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: var(--ink);
+    font-family: var(--font);
+    font-size: 16px;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
   }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  .ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+  .ic svg { width: 100%; height: 100%; }
 
   .widget {
-    max-width: 720px;
+    max-width: 640px;
     margin: 0 auto;
     background: var(--bg);
-    border-radius: var(--radius);
+    border-radius: 22px;
+    padding: 8px 16px 20px;
     overflow: hidden;
-    box-shadow: var(--shadow);
-    border: 1px solid var(--line);
   }
 
-  .tabs { display: flex; border-bottom: 1px solid var(--line); background: #fff; }
+  /* header */
+  .hdr { padding: 10px 2px 12px; }
+  .hdr h1 { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+  .hdr__sub { color: var(--text2); font-size: 14px; margin-top: 4px; }
+
+  /* segmented control (tabs) */
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: #e4e4ea; border-radius: 10px; padding: 2px; margin-bottom: 14px; }
   .tab {
-    flex: 1; padding: 14px 12px; text-align: center;
-    font-size: 13px; font-weight: 600; color: var(--muted);
-    cursor: pointer;
-    border-bottom: 3px solid transparent;
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
-    user-select: none;
+    height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 14px; font-weight: 600; color: var(--text);
+    cursor: pointer; user-select: none; white-space: nowrap;
+    transition: background .15s, box-shadow .15s;
   }
-  .tab:hover { background: #FAFAFA; }
-  .tab.active { color: var(--coles-red); border-bottom-color: var(--coles-red); }
+  .tab.active { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
   .tab .count {
-    display: inline-block;
-    min-width: 18px; height: 18px; line-height: 18px;
-    padding: 0 6px; background: var(--coles-red);
-    color: #fff; border-radius: 999px;
-    font-size: 11px; margin-left: 6px; font-weight: 700;
+    min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 10px; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
   }
 
-  .panel { display: none; padding: 16px 20px 22px; }
+  .panel { display: none; }
   .panel.active { display: block; }
 
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  /* filter chips */
+  .filters { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
   .chip {
-    border: 1px solid var(--line); background: #fff;
-    color: var(--ink-soft); border-radius: 999px;
-    padding: 6px 12px; font-size: 12px;
-    cursor: pointer; font-weight: 600;
-    transition: all 0.15s;
+    flex: none; height: 34px; padding: 0 14px;
+    border-radius: 17px; background: #fff; border: 1px solid var(--sep);
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: inline-flex; align-items: center; cursor: pointer;
+    transition: background .15s, color .15s, border-color .15s;
   }
-  .chip:hover { border-color: var(--coles-red); color: var(--coles-red); }
-  .chip.active { background: var(--coles-red); color: #fff; border-color: var(--coles-red); }
+  .chip.active { background: var(--text); border-color: var(--text); color: #fff; }
 
+  /* shift cards */
   .shift-list { display: flex; flex-direction: column; gap: 10px; }
-  .shift-card {
-    border: 1px solid var(--line); border-radius: 12px;
-    padding: 14px; background: #fff;
-    transition: box-shadow 0.15s;
-  }
-  .shift-card:hover { box-shadow: 0 4px 14px rgba(17,24,39,0.07); }
-  .shift-card .top {
-    display: flex; justify-content: space-between;
-    align-items: flex-start; gap: 10px; margin-bottom: 8px;
-  }
-  .shift-card .who { display: flex; align-items: center; gap: 10px; }
+  .shift-card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .shift-card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .shift-card .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .avatar {
-    width: 36px; height: 36px; border-radius: 50%;
-    background: var(--coles-red); color: #fff;
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--accent-weak); color: var(--accent);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: 13px; flex-shrink: 0;
+    font-weight: 700; font-size: 14px; flex: none;
   }
-  .shift-card .name { font-weight: 700; font-size: 14px; }
-  .shift-card .role { font-size: 12px; color: var(--muted); }
-  .shift-card .urgency {
-    font-size: 11px; font-weight: 700;
-    padding: 4px 8px; border-radius: 6px;
-    text-transform: uppercase; letter-spacing: 0.3px;
-  }
-  .urgency.high { background: #FEE2E2; color: #B91C1C; }
-  .urgency.medium { background: #FEF3C7; color: #92400E; }
-  .urgency.low { background: #DCFCE7; color: #166534; }
+  .shift-card .name { font-size: 17px; font-weight: 650; line-height: 1.25; }
+  .shift-card .role { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .shift-card .role strong { color: var(--amber-ink); font-weight: 600; }
 
-  .shift-meta {
-    display: grid; grid-template-columns: repeat(2, 1fr);
-    gap: 8px 14px; margin: 10px 0; font-size: 13px;
-  }
-  .shift-meta .item { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
-  .shift-meta .item .ico { font-size: 14px; }
+  .urgency { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 13px; font-weight: 700; flex: none; }
+  .urgency.high { background: var(--red-weak); color: var(--red-ink); }
+  .urgency.medium { background: var(--amber-weak); color: var(--amber-ink); }
+  .urgency.low { background: var(--green-weak); color: var(--green-ink); }
 
-  .task-chip {
-    display: inline-block;
-    background: var(--chip-bg); color: var(--bakery-brown);
-    border: 1px solid #F2D7B0;
-    padding: 3px 8px; border-radius: 6px;
-    font-size: 11px; font-weight: 600; margin-right: 4px;
-  }
-  .reason {
-    font-size: 13px; color: var(--ink-soft);
-    background: #F9FAFB;
-    border-left: 3px solid var(--coles-yellow);
-    padding: 8px 10px; border-radius: 6px;
-    margin-top: 8px; font-style: italic;
-  }
-  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .shift-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 10px; font-size: 14px; }
+  .shift-meta .item { display: inline-flex; align-items: center; gap: 6px; color: var(--text2); }
+  .shift-meta .item .ic { color: var(--text3); }
+
+  .tasks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .task-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; background: #ececf1; color: var(--text2); font-size: 13px; font-weight: 600; }
+  .reason { font-size: 15px; line-height: 1.4; color: #3a3a3c; background: var(--bg); padding: 10px 12px; border-radius: 12px; margin-top: 10px; }
+
+  /* buttons */
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
   .btn {
-    flex: 1; padding: 10px 14px; border-radius: 8px;
-    font-size: 13px; font-weight: 700;
-    cursor: pointer; border: 1px solid transparent;
-    transition: all 0.15s; font-family: inherit;
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 44px; padding: 0 16px; border-radius: 14px;
+    font-family: inherit; font-size: 15px; font-weight: 650;
+    cursor: pointer; border: 0; white-space: nowrap;
+    transition: opacity .15s, background .15s;
   }
-  .btn-primary { background: var(--coles-red); color: #fff; }
-  .btn-primary:hover { background: var(--coles-red-dark); }
-  .btn-secondary { background: #fff; color: var(--ink); border-color: var(--line); }
-  .btn-secondary:hover { border-color: var(--ink-soft); }
+  .btn:active { opacity: .8; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-ink); }
+  .btn-secondary { background: var(--accent-weak); color: var(--accent); }
+  .btn-danger { background: var(--red-weak); color: var(--red-ink); }
 
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* post form */
+  .form-card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .form-grid .full { grid-column: 1 / -1; }
-  label {
-    display: block; font-size: 12px; font-weight: 600;
-    margin-bottom: 5px; color: var(--ink-soft);
-  }
+  label { display: block; font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin: 0 2px 6px; }
   input, select, textarea {
-    width: 100%; padding: 10px 12px;
-    border: 1px solid var(--line); border-radius: 8px;
-    font-size: 14px; font-family: inherit;
-    color: var(--ink); background: #fff;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%; height: 44px; padding: 0 14px;
+    border: 1px solid var(--sep); border-radius: 14px;
+    font: inherit; font-size: 16px; color: var(--text); background: #fff;
+    outline: none; -webkit-appearance: none; appearance: none;
+    transition: border-color .15s, box-shadow .15s;
   }
-  input:focus, select:focus, textarea:focus {
-    outline: none;
-    border-color: var(--coles-red);
-    box-shadow: 0 0 0 3px rgba(224, 26, 34, 0.12);
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 38px;
   }
-  input[readonly] { background: #F9FAFB; color: var(--ink-soft); cursor: not-allowed; }
-  textarea { resize: vertical; min-height: 70px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  input[readonly] { background: var(--bg); color: var(--text2); cursor: not-allowed; }
+  textarea { height: auto; min-height: 96px; padding: 12px 14px; line-height: 1.4; resize: vertical; }
 
-  .checkbox-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .checkbox-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .task-pick {
     display: inline-flex; align-items: center; gap: 6px;
-    border: 1px solid var(--line); border-radius: 8px;
-    padding: 6px 10px; font-size: 12px;
-    cursor: pointer; background: #fff; user-select: none;
+    height: 34px; padding: 0 14px; margin: 0;
+    border: 1px solid var(--sep); border-radius: 17px; background: #fff;
+    font-size: 14px; font-weight: 600; color: var(--text);
+    text-transform: none; letter-spacing: 0;
+    cursor: pointer; user-select: none;
+    transition: background .15s, color .15s, border-color .15s;
   }
-  .task-pick input { width: auto; margin: 0; }
-  .task-pick.selected {
-    background: var(--chip-bg); border-color: #F2D7B0;
-    color: var(--bakery-brown); font-weight: 600;
-  }
+  .task-pick input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+  .task-pick.selected { background: var(--accent-weak); border-color: var(--accent); color: var(--accent-ink); }
 
-  .submit-row { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+  .submit-row { margin-top: 18px; display: flex; gap: 10px; }
+  .submit-row .btn { height: 50px; font-size: 17px; }
+  .submit-row .btn-primary { flex: 2; }
 
-  .empty { text-align: center; padding: 28px 20px; color: var(--muted); font-size: 13px; }
-  .empty .big { font-size: 28px; margin-bottom: 6px; }
+  .empty { text-align: center; color: var(--text2); padding: 36px 16px; font-size: 15px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .empty .big { width: 48px; height: 48px; border-radius: 14px; background: var(--accent-weak); color: var(--accent); display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+  .empty .big .ic { width: 24px; height: 24px; }
 
+  /* toast */
   .toast {
-    position: fixed; bottom: 24px; left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: #1F2937; color: #fff;
-    padding: 12px 18px; border-radius: 8px;
-    font-size: 13px; opacity: 0; pointer-events: none;
-    transition: opacity 0.25s, transform 0.25s;
-    z-index: 1000;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    position: fixed; left: 50%; bottom: 28px; z-index: 1000;
+    transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+    background: rgba(28, 28, 30, .92); color: #fff;
+    padding: 11px 16px; border-radius: 14px;
+    font-size: 15px; font-weight: 600; max-width: 86%; text-align: center;
+    transition: opacity .2s, transform .2s;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast.success { background: var(--success); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.success { background: rgba(28, 28, 30, .92); }
 
+  /* confirm sheet */
   .modal-backdrop {
-    position: fixed; inset: 0;
-    background: rgba(17,24,39,0.55);
-    display: none; align-items: center; justify-content: center;
-    z-index: 999; padding: 16px;
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(0, 0, 0, .32);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
   }
-  .modal-backdrop.show { display: flex; }
+  .modal-backdrop.show { opacity: 1; pointer-events: auto; }
   .modal {
-    background: #fff; border-radius: 12px;
-    max-width: 460px; width: 100%; overflow: hidden;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    width: 100%; max-width: 640px; margin: 0 auto;
+    background: var(--bg); border-radius: 22px 22px 0 0;
+    transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  .modal-header {
-    background: var(--coles-red); color: #fff;
-    padding: 14px 18px; font-weight: 700; font-size: 15px;
-  }
-  .modal-body { padding: 18px; font-size: 14px; color: var(--ink-soft); }
-  .modal-body .highlight {
-    background: var(--bakery-cream); border: 1px solid #F2D7B0;
-    padding: 10px 12px; border-radius: 8px;
-    margin: 10px 0; color: var(--bakery-brown);
-  }
-  .modal-footer {
-    padding: 12px 18px; border-top: 1px solid var(--line);
-    display: flex; gap: 8px; justify-content: flex-end;
-  }
-  .modal-footer .btn { flex: 0 0 auto; min-width: 100px; }
+  .modal-backdrop.show .modal { transform: none; }
+  .modal-grab { width: 38px; height: 5px; border-radius: 3px; background: #c7c7cc; margin: 8px auto 0; }
+  .modal-header { padding: 10px 16px 6px; font-size: 20px; font-weight: 750; }
+  .modal-body { padding: 6px 16px 0; font-size: 15px; line-height: 1.45; color: var(--text2); }
+  .modal-body p { margin: 0 0 12px; }
+  .modal-body .highlight { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin: 0 0 12px; color: var(--text); }
+  .modal-body .highlight strong { font-size: 17px; font-weight: 650; }
+  .modal-footer { display: flex; gap: 10px; padding: 8px 16px 20px; }
+  .modal-footer .btn { height: 50px; font-size: 17px; }
 
   @media (max-width: 520px) {
     .form-grid { grid-template-columns: 1fr; }
-    .shift-meta { grid-template-columns: 1fr; }
-    .tab { font-size: 12px; padding: 12px 6px; }
+    .tab { font-size: 13px; gap: 4px; }
+    .tab .count { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }
+    .actions { flex-direction: column; }
+    .actions .btn { flex: none; width: 100%; }
   }
 </style>
 </head>
 <body>
 
 <div class="widget" id="widget">
+  <div class="hdr">
+    <h1 data-i18n="title">Coles Bakery Shift Swapper</h1>
+    <div class="hdr__sub">Coles Toowoomba Grand Central</div>
+  </div>
   <div class="tabs">
     <div class="tab active" data-tab="browse"><span data-i18n="tabBrowse">Open Swaps</span> <span class="count" id="open-count">0</span></div>
     <div class="tab" data-tab="post" data-i18n="tabPost">Post a Swap</div>
@@ -250,6 +249,7 @@
 
   <div class="panel" id="panel-post">
     <form id="post-form" autocomplete="off">
+      <div class="form-card">
       <div class="form-grid">
         <div>
           <label for="f-name" data-i18n="lblName">Your name</label>
@@ -285,12 +285,12 @@
         <div class="full">
           <label data-i18n="lblTasks">Required bakery tasks (tick all that apply)</label>
           <div class="checkbox-row" id="task-picker">
-            <label class="task-pick"><input type="checkbox" value="Bread Bake-off"> 🥖 <span data-i18n="taskBread">Bread Bake-off</span></label>
-            <label class="task-pick"><input type="checkbox" value="Pastry Proofing"> 🥐 <span data-i18n="taskPastry">Pastry Proofing</span></label>
-            <label class="task-pick"><input type="checkbox" value="Cake Decorating"> 🎂 <span data-i18n="taskCake">Cake Decorating</span></label>
-            <label class="task-pick"><input type="checkbox" value="Counter Service"> 🛒 <span data-i18n="taskCounter">Counter Service</span></label>
-            <label class="task-pick"><input type="checkbox" value="Stocktake"> 📦 <span data-i18n="taskStock">Stocktake</span></label>
-            <label class="task-pick"><input type="checkbox" value="Oven Cleaning"> 🧽 <span data-i18n="taskOven">Oven Cleaning</span></label>
+            <label class="task-pick"><input type="checkbox" value="Bread Bake-off"> <span data-i18n="taskBread">Bread Bake-off</span></label>
+            <label class="task-pick"><input type="checkbox" value="Pastry Proofing"> <span data-i18n="taskPastry">Pastry Proofing</span></label>
+            <label class="task-pick"><input type="checkbox" value="Cake Decorating"> <span data-i18n="taskCake">Cake Decorating</span></label>
+            <label class="task-pick"><input type="checkbox" value="Counter Service"> <span data-i18n="taskCounter">Counter Service</span></label>
+            <label class="task-pick"><input type="checkbox" value="Stocktake"> <span data-i18n="taskStock">Stocktake</span></label>
+            <label class="task-pick"><input type="checkbox" value="Oven Cleaning"> <span data-i18n="taskOven">Oven Cleaning</span></label>
           </div>
         </div>
         <div>
@@ -315,9 +315,10 @@
           <textarea id="f-reason" data-i18n-placeholder="phReason" placeholder="e.g. Family commitment, medical appointment, training course…"></textarea>
         </div>
       </div>
+      </div>
       <div class="submit-row">
         <button type="button" class="btn btn-secondary" id="reset-form" data-i18n="btnClear">Clear</button>
-        <button type="submit" class="btn btn-primary" style="flex:0 0 auto;min-width:180px;" data-i18n="btnPost">Post Swap Request</button>
+        <button type="submit" class="btn btn-primary" data-i18n="btnPost">Post Swap Request</button>
       </div>
     </form>
   </div>
@@ -331,6 +332,7 @@
 
 <div class="modal-backdrop" id="modal">
   <div class="modal">
+    <div class="modal-grab"></div>
     <div class="modal-header" data-i18n="modalTitle">Confirm Shift Swap</div>
     <div class="modal-body" id="modal-body"></div>
     <div class="modal-footer">
@@ -613,6 +615,14 @@
     return (suffix ? obj[key + suffix] : undefined) || obj[key];
   }
 
+  const ICON = {
+    cal: '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg></span>',
+    clock: '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>',
+    cert: '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></span>',
+    swap: '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></span>',
+    list: '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span>'
+  };
+
   const dateFormatter = new Intl.DateTimeFormat(LOCALE, {
     weekday: 'short', day: 'numeric', month: 'short'
   });
@@ -754,7 +764,7 @@
 
     if (!filtered.length) {
       list.innerHTML =
-        '<div class="empty"><div class="big">\ud83e\udd50</div><div>' +
+        '<div class="empty"><div class="big">' + ICON.swap + '</div><div>' +
         escapeHTML(t.emptyBrowse) + '</div></div>';
       return;
     }
@@ -769,7 +779,7 @@
     document.getElementById('mine-count').textContent = mine.length;
     if (!mine.length) {
       list.innerHTML =
-        '<div class="empty"><div class="big">\ud83d\udccb</div><div>' +
+        '<div class="empty"><div class="big">' + ICON.list + '</div><div>' +
         escapeHTML(t.emptyMine) + '</div></div>';
       return;
     }
@@ -788,7 +798,7 @@
       ? '<div class="role">' + escapeHTML(t.labelStatus) + ' <strong>' + escapeHTML(localisedStatus(s)) + '</strong></div>'
       : '';
     const certLine = s.cert
-      ? '<div class="item"><span class="ico">\ud83e\udeaa</span>' + escapeHTML(localisedCert(s)) + '</div>'
+      ? '<div class="item">' + ICON.cert + escapeHTML(localisedCert(s)) + '</div>'
       : '';
     const reasonText = loc(s, 'reason');
     const reason = reasonText
@@ -805,7 +815,7 @@
     } else if (opts.mine) {
       actions =
         '<div class="actions">' +
-          '<button class="btn btn-secondary" type="button" data-cancel="' + s.id + '">' + escapeHTML(t.btnCancelReq) + '</button>' +
+          '<button class="btn btn-danger" type="button" data-cancel="' + s.id + '">' + escapeHTML(t.btnCancelReq) + '</button>' +
         '</div>';
     }
 
@@ -823,11 +833,11 @@
           '<span class="urgency ' + s.urgency + '">' + escapeHTML(localisedUrgency(s.urgency)) + '</span>' +
         '</div>' +
         '<div class="shift-meta">' +
-          '<div class="item"><span class="ico">\ud83d\udcc5</span>' + escapeHTML(fmtDate(s.date)) + '</div>' +
-          '<div class="item"><span class="ico">\u23f0</span>' + escapeHTML(s.start) + ' \u2013 ' + escapeHTML(s.end) + '</div>' +
+          '<div class="item">' + ICON.cal + escapeHTML(fmtDate(s.date)) + '</div>' +
+          '<div class="item">' + ICON.clock + escapeHTML(s.start) + ' \u2013 ' + escapeHTML(s.end) + '</div>' +
           certLine +
         '</div>' +
-        '<div>' + tasks + '</div>' +
+        '<div class="tasks">' + tasks + '</div>' +
         reason +
         actions +
       '</div>'
