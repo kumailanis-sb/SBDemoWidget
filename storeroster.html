@@ -51,8 +51,9 @@
     -webkit-font-smoothing: antialiased;
   }
   .cr-roster *, .cr-roster *::before, .cr-roster *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  .cr-roster button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
-  .cr-roster input, .cr-roster select { font: inherit; color: inherit; }
+  /* :where() keeps these resets at low specificity so component classes below win. */
+  .cr-roster :where(button) { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  .cr-roster :where(input, select) { font: inherit; color: inherit; }
   .cr-roster :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .cr-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
   .cr-ic svg { width: 100%; height: 100%; }
@@ -231,22 +232,77 @@
     .cr-stat { grid-column: span 2; }
     .cr-stat:nth-child(n+4) { grid-column: span 3; }
   }
+  /* Phone layout (<= 560px content width). JS switches the grid to the day view at the same width. */
   @container (max-width: 560px) {
-    .cr-roster { padding: 6px 10px 12px; }
+    .cr-hdr { padding: 4px 2px 8px; }
     .cr-hdr h1 { font-size: 22px; }
-    .cr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .cr-stat, .cr-stat:nth-child(n+4) { grid-column: auto; }
-    .cr-stat:last-child { grid-column: 1 / -1; }
-    .cr-stat { padding: 8px 10px; }
+    .cr-hdr__sub { font-size: 13px; }
+    .cr-stats { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 10px; padding: 0 16px 2px; scrollbar-width: none; }
+    .cr-stats::-webkit-scrollbar { display: none; }
+    .cr-stat { flex: 0 0 auto; min-width: 112px; padding: 8px 12px; }
     .cr-stat__icon { display: none; }
     .cr-stat__value { font-size: 18px; }
-    .cr-week { margin-left: 0; width: 100%; order: -1; }
-    .cr-select { flex: 1 1 40%; max-width: none; }
-    .cr-col-emp { width: 150px; }
-    .cr-table { min-width: 870px; }
-    .cr-table .cr-avatar { display: none; }
-    .cr-legend__count { display: none; }
+    .cr-toolbar { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px auto; gap: 8px; }
+    .cr-weeknav { display: contents; }
+    .cr-weeknav [data-nav="prev"] { grid-column: 1; grid-row: 1; }
+    .cr-weeknav [data-nav="next"] { grid-column: 3; grid-row: 1; }
+    .cr-weeknav [data-nav="today"] { grid-column: 4; grid-row: 1; }
+    .cr-week { grid-column: 2; grid-row: 1; justify-content: center; margin: 0; }
+    .cr-week__tag { display: none; }
+    .cr-iconbtn { width: 40px; height: 40px; }
+    .cr-btn, .cr-reset { height: 40px; }
+    .cr-filters { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin: 0; width: auto; }
+    .cr-search { grid-column: 1 / -1; }
+    .cr-search input { width: 100%; height: 40px; font-size: 16px; }
+    .cr-select { width: 100%; max-width: none; height: 40px; }
+    .cr-legend { font-size: 11.5px; gap: 4px 12px; }
+    .cr-legend__item--grid, .cr-legend__count { display: none; }
   }
+
+  /* ---------- phone day view ---------- */
+  .cr-dayview[hidden], .cr-grid-card[hidden] { display: none; }
+  .cr-daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 5px; margin-bottom: 8px; }
+  .cr-daybtn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; padding: 6px 0 10px; border-radius: 10px; transition: background .15s; }
+  .cr-daybtn__wd { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .03em; }
+  .cr-daybtn__num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .cr-daybtn.is-today .cr-daybtn__num { color: var(--accent); }
+  .cr-daybtn.is-sel { background: var(--text); }
+  .cr-daybtn.is-sel .cr-daybtn__wd { color: rgba(255, 255, 255, .7); }
+  .cr-daybtn.is-sel .cr-daybtn__num { color: #fff; }
+  .cr-daybtn.is-sel.is-today .cr-daybtn__num { background: var(--accent); }
+  .cr-daybtn.is-closed .cr-daybtn__num { color: var(--text3); text-decoration: line-through; }
+  .cr-daybtn.is-sel.is-closed .cr-daybtn__num { color: rgba(255, 255, 255, .6); }
+  .cr-daybtn__dot { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+  .cr-daybtn.is-sel .cr-daybtn__dot { background: #ff8a8f; }
+  .cr-daysum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 2px 4px 8px; font-size: 13px; color: var(--text2); }
+  .cr-daysum__date { font-size: 15px; font-weight: 750; color: var(--text); margin-right: 2px; }
+  .cr-daysum b { color: var(--text); }
+  .cr-daysum .is-gap { color: var(--red-ink); font-weight: 700; }
+  .cr-daylist { display: flex; flex-direction: column; gap: 8px; max-height: 600px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-radius: var(--radius); touch-action: pan-y; }
+  .cr-dgroup { flex: none; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .cr-dgroup__head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 10px 14px; text-align: left; }
+  .cr-dgroup__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 750; line-height: 1.25; }
+  .cr-dgroup__count { flex: none; font-size: 12px; font-weight: 600; color: var(--text2); white-space: nowrap; }
+  .cr-dgroup.is-collapsed .cr-dept__chev { transform: rotate(-90deg); }
+  .cr-drow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 14px; text-align: left; border-top: 1px solid var(--sep); transition: background .15s; }
+  .cr-roster button.cr-drow:active { background: #f7f7f9; }
+  .cr-drow .cr-avatar { width: 36px; height: 36px; }
+  .cr-drow__body { flex: 1; min-width: 0; }
+  .cr-drow__name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; line-height: 1.2; }
+  .cr-drow__name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cr-drow__role { font-size: 13px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-drow__when { flex: none; text-align: right; }
+  .cr-drow__time { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cr-drow__time .cr-ic { width: 13px; height: 13px; color: var(--text2); }
+  .cr-drow__meta { font-size: 12px; color: var(--text2); margin-top: 2px; white-space: nowrap; }
+  .cr-drow--open { background: #fffafa; }
+  .cr-drow--open .cr-drow__name, .cr-drow--open .cr-drow__time { color: var(--red-ink); }
+  .cr-drow--leave .cr-drow__time { color: var(--amber-ink); }
+  .cr-doff { padding: 10px 14px 12px; border-top: 1px solid var(--sep); font-size: 13px; line-height: 1.45; color: var(--text2); }
+  .cr-doff b { color: var(--text3); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; margin-right: 4px; }
+  .cr-dnote { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 16px; text-align: center; color: var(--text2); font-size: 15px; }
+  .cr-dnote b { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+  .cr-dnote button { margin-top: 10px; color: var(--accent); font-weight: 650; font-size: 15px; }
 </style>
 </head>
 <body>
@@ -285,14 +341,16 @@
 
   <div class="cr-legend" aria-label="Legend">
     <span class="cr-legend__item"><span class="cr-swatch cr-swatch--shift"></span>Scheduled</span>
-    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--off"></span>Day off</span>
+    <span class="cr-legend__item cr-legend__item--grid"><span class="cr-swatch cr-swatch--off"></span>Day off</span>
     <span class="cr-legend__item"><span class="cr-swatch cr-swatch--leave"></span>Approved leave</span>
     <span class="cr-legend__item"><span class="cr-swatch cr-swatch--unfilled"></span>Unfilled shift</span>
     <span class="cr-legend__item"><span class="cr-swatch cr-swatch--today"></span>Today</span>
     <span class="cr-legend__count" id="cr-count"></span>
   </div>
 
-  <div class="cr-grid-card">
+  <div class="cr-dayview" id="cr-dayview" hidden></div>
+
+  <div class="cr-grid-card" id="cr-grid-card">
     <div class="cr-grid-wrap" id="cr-grid-wrap">
       <table class="cr-table" id="cr-table"></table>
     </div>
@@ -472,7 +530,10 @@ window.ColesRosterMockData = {
     finishesNext: 'finishes next day',
     breakNote: 'incl. 30 min unpaid break', noBreak: 'no unpaid break',
     weekLabel: 'Week at a glance', weekTotal: '{shifts} · {hours}',
-    close: 'Close'
+    close: 'Close',
+    working: '{n} working', onLeave: '{n} on leave', openN: '{n} open',
+    offToday: 'Off', storeClosed: 'Store closed', noOneRostered: 'No one rostered',
+    deptOn: '{n} on', unfilledShift: 'Unfilled shift'
   };
   const fmt = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && p[k] != null) ? p[k] : '');
 
@@ -598,6 +659,8 @@ window.ColesRosterMockData = {
     weekStart: toISO(mondayOf(new Date())),
     query: '', dept: 'all', type: 'all',
     collapsed: new Set(),
+    compact: false,                                   // phone day view
+    dayIndex: (new Date().getDay() + 6) % 7,          // selected day in the day view (0 = Mon)
     week: null,
     index: null,
     request: 0
@@ -640,9 +703,11 @@ window.ColesRosterMockData = {
   }
   const cell = (empId, iso) => state.index.byCell.get(empId + '|' + iso) || [];
   function focusDay() {
+    if (state.compact) return state.week.days[state.dayIndex];
     const t = todayISO();
     return state.week.days.includes(t) ? t : state.week.days[0];
   }
+  const todayIndex = () => (new Date().getDay() + 6) % 7;
   function empWeek(empId) {
     let mins = 0, count = 0;
     state.week.days.forEach((iso) => cell(empId, iso).forEach((s) => {
@@ -697,7 +762,7 @@ window.ColesRosterMockData = {
     const off = weeksBetween(toISO(mondayOf(new Date())), w.weekStart);
     $('cr-week-tag').textContent = off === 0 ? STR.thisWeek : off === 1 ? STR.nextWeek : off === -1 ? STR.lastWeek
       : off > 1 ? fmt(STR.weeksAhead, { n: off }) : fmt(STR.weeksAgo, { n: -off });
-    $('cr-today').disabled = off === 0;
+    $('cr-today').disabled = off === 0 && (!state.compact || state.dayIndex === todayIndex());
     $('cr-reset').disabled = !filtersActive();
     $('cr-dept').classList.toggle('is-set', state.dept !== 'all');
     $('cr-type').classList.toggle('is-set', state.type !== 'all');
@@ -830,10 +895,125 @@ window.ColesRosterMockData = {
     $('cr-count').textContent = fmt(STR.showing, { n: emps.length, total: w.employees.length });
   }
 
+  function renderDayView() {
+    const w = state.week;
+    const iso = w.days[state.dayIndex];
+    const emps = visibleEmployees();
+    const unfilled = visibleUnfilled();
+    const closed = w.closures[iso];
+    const today = todayISO();
+
+    // Day strip
+    let html = '<div class="cr-daystrip" role="tablist" aria-label="Days">' + w.days.map((d, i) => {
+      const cls = ['cr-daybtn'];
+      if (i === state.dayIndex) cls.push('is-sel');
+      if (d === today) cls.push('is-today');
+      if (w.closures[d]) cls.push('is-closed');
+      const gap = unfilled.some((s) => s.date === d);
+      return '<button type="button" class="' + cls.join(' ') + '" role="tab" aria-selected="' + (i === state.dayIndex) + '" data-day="' + i + '"' +
+        ' aria-label="' + esc(fmtFull(d) + (gap ? ', has unfilled shifts' : '')) + '">' +
+        '<span class="cr-daybtn__wd">' + esc(DF.weekday.format(fromISO(d)).slice(0, 3)) + '</span>' +
+        '<span class="cr-daybtn__num">' + esc(DF.dayNum.format(fromISO(d))) + '</span>' +
+        (gap ? '<span class="cr-daybtn__dot"></span>' : '') + '</button>';
+    }).join('') + '</div>';
+
+    // Day summary
+    const working = emps.filter((e) => cell(e.id, iso).some((s) => s.status === 'scheduled')).length;
+    const leave = emps.filter((e) => cell(e.id, iso).some((s) => s.status === 'leave')).length;
+    const gaps = unfilled.filter((s) => s.date === iso).length;
+    html += '<div class="cr-daysum"><span class="cr-daysum__date">' + esc(fmtFull(iso).replace(/ \d{4}$/, '')) + '</span>' +
+      (closed ? '<span>' + esc(STR.storeClosed + ' · ' + closed) + '</span>'
+        : '<span><b>' + working + '</b> working</span>' +
+          (leave ? '<span>' + esc(fmt(STR.onLeave, { n: leave })) + '</span>' : '') +
+          (gaps ? '<span class="is-gap">' + esc(fmt(STR.openN, { n: gaps })) + '</span>' : '')) + '</div>';
+
+    // Day list
+    html += '<div class="cr-daylist" id="cr-daylist">';
+    if (closed) {
+      html += '<div class="cr-dnote"><b>' + esc(STR.storeClosed) + '</b>' + esc(closed) + '</div>';
+    } else if (!emps.length && !unfilled.length) {
+      html += '<div class="cr-dnote"><b>' + esc(STR.emptyTitle) + '</b>' + esc(STR.emptyText) +
+        '<br><button type="button" data-action="reset">' + esc(STR.emptyReset) + '</button></div>';
+    } else {
+      w.departments.forEach((dept) => {
+        if (state.dept !== 'all' && state.dept !== dept.id) return;
+        const dEmps = emps.filter((e) => e.department === dept.id);
+        const dOpen = unfilled.filter((s) => s.departmentId === dept.id && s.date === iso);
+        if (!dEmps.length && !dOpen.length) return;
+        const on = [], away = [], off = [];
+        dEmps.forEach((e) => {
+          const c = cell(e.id, iso);
+          const sch = c.find((s) => s.status === 'scheduled');
+          const lv = c.find((s) => s.status === 'leave');
+          if (sch) on.push({ e, s: sch }); else if (lv) away.push({ e, s: lv }); else off.push(e);
+        });
+        const startKey = (s) => { const m = toMin(s.start); return m < 4 * 60 ? m + 1440 : m; };
+        on.sort((a, b) => startKey(a.s) - startKey(b.s));
+        const collapsed = state.collapsed.has(dept.id);
+
+        html += '<section class="cr-dgroup' + (collapsed ? ' is-collapsed' : '') + '">' +
+          '<button type="button" class="cr-dgroup__head" data-dept-toggle="' + dept.id + '" aria-expanded="' + !collapsed + '">' +
+          '<span class="cr-dept__chev">' + ICON.chev + '</span><span class="cr-dot" style="background:' + dept.color + '"></span>' +
+          '<span class="cr-dgroup__name">' + esc(dept.name) + '</span>' +
+          '<span class="cr-dgroup__count">' + esc(fmt(STR.deptOn, { n: on.length })) + '</span>' +
+          (dOpen.length ? '<span class="cr-cov__gap">' + esc(fmt(STR.openN, { n: dOpen.length })) + '</span>' : '') + '</button>';
+
+        if (!collapsed) {
+          dOpen.forEach((s) => {
+            html += '<button type="button" class="cr-drow cr-drow--open" data-shift="' + s.id + '">' +
+              '<div class="cr-avatar cr-avatar--open">!</div>' +
+              '<div class="cr-drow__body"><div class="cr-drow__name"><span>' + esc(STR.unfilledShift) + '</span></div><div class="cr-drow__role">' + esc(s.role) + '</div></div>' +
+              '<div class="cr-drow__when"><div class="cr-drow__time">' + (shiftBand(s.start, s.end) === 'overnight' ? ICON.moon : '') + esc(s.start + '–' + s.end) + '</div>' +
+              '<div class="cr-drow__meta">' + esc(fmtHours(paidMinutes(s.start, s.end)) + ' · ' + STR.needsCover) + '</div></div></button>';
+          });
+          const personRow = (e, s, cls, timeHTML, metaText) => {
+            const type = state.index.type[e.type];
+            return '<button type="button" class="cr-drow' + cls + '" data-shift="' + s.id + '">' + avatarHTML(e, dept) +
+              '<div class="cr-drow__body"><div class="cr-drow__name"><span>' + esc(e.name) + '</span><span class="cr-type" title="' + esc(type.name) + '">' + esc(type.short) + '</span></div>' +
+              '<div class="cr-drow__role">' + esc(e.role) + '</div></div>' +
+              '<div class="cr-drow__when"><div class="cr-drow__time">' + timeHTML + '</div><div class="cr-drow__meta">' + esc(metaText) + '</div></div></button>';
+          };
+          on.forEach(({ e, s }) => {
+            const band = shiftBand(s.start, s.end);
+            html += personRow(e, s, '', (band === 'overnight' ? ICON.moon : '') + esc(s.start + '–' + s.end), fmtHours(paidMinutes(s.start, s.end)) + ' · ' + STR[band]);
+          });
+          away.forEach(({ e, s }) => { html += personRow(e, s, ' cr-drow--leave', esc(s.leaveType), STR.approved); });
+          if (off.length) html += '<div class="cr-doff"><b>' + esc(STR.offToday) + '</b>' + off.map((e) => esc(e.name)).join(', ') + '</div>';
+          if (!on.length && !away.length && !dOpen.length && !off.length) html += '<div class="cr-doff">' + esc(STR.noOneRostered) + '</div>';
+        }
+        html += '</section>';
+      });
+    }
+    html += '</div>';
+
+    const prevScroll = $('cr-daylist') ? $('cr-daylist').scrollTop : 0;
+    $('cr-dayview').innerHTML = html;
+    if (state.keepDayScroll) $('cr-daylist').scrollTop = prevScroll;
+    state.keepDayScroll = false;
+    $('cr-count').textContent = fmt(STR.showing, { n: emps.length, total: w.employees.length });
+  }
+
+  function renderRoster() {
+    $('cr-dayview').hidden = !state.compact;
+    $('cr-grid-card').hidden = state.compact;
+    state.compact ? renderDayView() : renderGrid();
+  }
+
   function render() {
     renderToolbar();
     renderStats();
-    renderGrid();
+    renderRoster();
+  }
+
+  function selectDay(i) {
+    if (i < 0 || i > 6) {
+      // Step across the week boundary.
+      state.dayIndex = i < 0 ? 6 : 0;
+      loadWeek(toISO(addDays(fromISO(state.weekStart), i < 0 ? -7 : 7)));
+      return;
+    }
+    state.dayIndex = i;
+    render();
   }
 
   /* ========================================================================
@@ -939,16 +1119,20 @@ window.ColesRosterMockData = {
     if (nav) {
       const dir = nav.dataset.nav;
       const next = dir === 'today' ? toISO(mondayOf(new Date())) : toISO(addDays(fromISO(state.weekStart), dir === 'next' ? 7 : -7));
+      if (dir === 'today') state.dayIndex = todayIndex();
       loadWeek(next);
       return;
     }
+    const dayBtn = e.target.closest('[data-day]');
+    if (dayBtn) { selectDay(Number(dayBtn.dataset.day)); return; }
     const shift = e.target.closest('[data-shift]');
     if (shift) { openShift(shift.dataset.shift); return; }
     const toggle = e.target.closest('[data-dept-toggle]');
     if (toggle) {
       const id = toggle.dataset.deptToggle;
       state.collapsed.has(id) ? state.collapsed.delete(id) : state.collapsed.add(id);
-      renderGrid();
+      state.keepDayScroll = true;
+      renderRoster();
       return;
     }
     const action = e.target.closest('[data-action]');
@@ -962,6 +1146,33 @@ window.ColesRosterMockData = {
   $('cr-type').addEventListener('change', (e) => { state.type = e.target.value; render(); });
   $('cr-reset').addEventListener('click', resetFilters);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+  // Swipe left/right on the day list to change day (phones).
+  let touch = null;
+  root.addEventListener('touchstart', (e) => {
+    if (!state.compact || !e.target.closest('#cr-daylist') || e.touches.length !== 1) { touch = null; return; }
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  root.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    const quick = Date.now() - touch.t < 700;
+    touch = null;
+    if (quick && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) selectDay(state.dayIndex + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  // Switch between the grid and the day view based on the widget's own width
+  // (matches the 560px container query, with the 16px side padding).
+  const COMPACT_MAX = 592;
+  function updateMode() {
+    const compact = root.getBoundingClientRect().width <= COMPACT_MAX;
+    if (compact === state.compact) return;
+    state.compact = compact;
+    if (state.week) render();
+  }
+  if (window.ResizeObserver) new ResizeObserver(updateMode).observe(root);
+  else window.addEventListener('resize', updateMode);
+  updateMode();
 
   // Init
   loadWeek(state.weekStart).then(() => {
