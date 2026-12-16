@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="widget-name" content="Coles Store Performance (compact)" />
+<meta name="widget-description" content="Compact homepage card for store managers: sales, labour cost, customer satisfaction and task completion against target for today or this week, plus what needs attention. Sits in the homepage column between Tasks and Swap Approvals. Illustrative demonstration data." />
+<title>Store Performance</title>
+<style>
+  /* ==========================================================================
+     Coles Store Performance — compact homepage card
+     Same look as the Tasks and Swap Approvals widgets in the homepage column
+     (iOS-style light theme, Coles red accent). The layout keeps one height at
+     every width and period, because Staffbase gives the iframe a fixed height.
+     Suggested iframe height: 450px.
+     ========================================================================== */
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { container-type: inline-size; container-name: spm; }
+
+  .spm {
+    color-scheme: only light;
+    --accent: #E01A22;
+    --accent-weak: #fde8e9;
+    --accent-ink: #B0141A;
+    --bg: #f2f2f6;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #6c6c70;
+    --text3: #a1a1a6;
+    --sep: #e6e6eb;
+    --red: #e5484d;
+    --red-weak: #fdecec;
+    --red-ink: #b42318;
+    --green: #1f9d55;
+    --green-weak: #e3f6ea;
+    --green-ink: #12643a;
+    --amber: #c27803;
+    --amber-weak: #fff3dd;
+    --amber-ink: #8a4b00;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    position: relative;
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: 22px;
+    padding: 8px 16px 14px;
+    overflow: hidden;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  .spm *, .spm *::before, .spm *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  .spm :where(button) { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+  .spm :where(h1, p) { margin: 0; }
+  .spm :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .spm-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+  .spm-ic svg { width: 100%; height: 100%; }
+  .spm-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* header — matches Swap Approvals */
+  .spm-hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 10px 2px 12px; }
+  .spm-hdr__main { min-width: 0; }
+  .spm-hdr h1 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; }
+  .spm-hdr__sub { color: var(--text2); font-size: 14px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spm-role { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text2); background: #fff; border: 1px solid var(--sep); border-radius: 12px; padding: 4px 9px; margin-bottom: 4px; white-space: nowrap; }
+  .spm-role::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  /* period toggle — matches the Tasks / Swap Approvals segmented tabs */
+  .spm-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #e4e4ea; border-radius: 10px; padding: 2px; margin-bottom: 12px; }
+  .spm-tab { height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, box-shadow .15s; }
+  .spm-tab[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+  /* KPI tiles */
+  .spm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .spm-tile { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 11px 12px 12px; min-width: 0; }
+  .spm-tile__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .spm-tile__label { font-size: 13px; font-weight: 600; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spm-badge { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+  .spm-badge .spm-ic { width: 12px; height: 12px; }
+  .spm-badge--above { background: var(--green-weak); color: var(--green); }
+  .spm-badge--on { background: #ececf1; color: var(--text2); }
+  .spm-badge--below { background: var(--amber-weak); color: var(--amber); }
+  .spm-badge--critical { background: var(--red-weak); color: var(--red); }
+  .spm-tile__value { font-size: 23px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .spm-tile__delta { font-size: 12.5px; font-weight: 650; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spm-tile__delta.is-good { color: var(--green-ink); }
+  .spm-tile__delta.is-bad { color: var(--red-ink); }
+  .spm-tile__delta.is-warn { color: var(--amber-ink); }
+
+  /* attention row — matches the summary rows in Tasks / Swap Approvals */
+  .spm-sum { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 11px 12px 11px 14px; text-align: left; transition: box-shadow .15s; }
+  .spm-sum:hover { box-shadow: 0 2px 10px rgba(16, 24, 40, .09); }
+  .spm-sum__tile { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--accent); color: #fff; }
+  .spm-sum__tile .spm-ic { width: 22px; height: 22px; }
+  .spm-sum.is-clear .spm-sum__tile { background: var(--green); }
+  .spm-sum__body { flex: 1; min-width: 0; }
+  .spm-sum__title { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spm-sum__text { display: block; font-size: 13.5px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spm-sum__chev { width: 18px; height: 18px; color: var(--text3); }
+
+  .spm-foot { display: flex; justify-content: space-between; gap: 8px; margin: 10px 2px 0; font-size: 11.5px; color: var(--text3); white-space: nowrap; }
+  .spm-foot span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+  /* placeholder-link notice: overlays the card, so the height never changes */
+  .spm-toast { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: 14px; background: rgba(28, 28, 30, .94); color: #fff; font-size: 13px; line-height: 1.35; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s, transform .2s; }
+  .spm-toast.is-on { opacity: 1; transform: none; }
+  .spm-toast code { font-size: 12px; color: #ffd2d4; }
+
+  /* narrow phones */
+  @container spm (max-width: 360px) {
+    .spm { padding: 6px 12px 12px; }
+    .spm-hdr h1 { font-size: 24px; }
+    .spm-hdr__sub { font-size: 13px; }
+    .spm-tile { padding: 10px; }
+    .spm-tile__value { font-size: 20px; }
+    .spm-tile__delta { font-size: 12px; }
+    .spm-tile__label { font-size: 12px; }
+    .spm-sum { gap: 10px; padding: 10px 10px 10px 12px; }
+    .spm-sum__tile { width: 36px; height: 36px; }
+    .spm-sum__title { font-size: 15px; }
+    .spm-sum__text { font-size: 12.5px; }
+  }
+  @container spm (max-width: 330px) {
+    .spm-role { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spm * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<section class="spm" id="spm" aria-labelledby="spm-title">
+  <header class="spm-hdr">
+    <div class="spm-hdr__main">
+      <h1 id="spm-title">Store Performance</h1>
+      <p class="spm-hdr__sub" id="spm-sub"></p>
+    </div>
+    <span class="spm-role">Store Manager</span>
+  </header>
+
+  <div class="spm-tabs" id="spm-tabs" role="group" aria-label="Reporting period"></div>
+  <div class="spm-grid" id="spm-grid" aria-live="polite"></div>
+  <div id="spm-attention"></div>
+
+  <div class="spm-foot"><span>Illustrative demo data</span><span id="spm-updated"></span></div>
+  <div class="spm-toast" id="spm-toast" role="status" aria-live="polite"></div>
+</section>
+
+<!-- ==========================================================================
+     CONFIGURATION
+     links.fullReport: the Staffbase page holding the full Store Performance
+     widget. Leave '' until the page exists — the attention row then shows a
+     placeholder notice instead of navigating.
+     ========================================================================== -->
+<script id="spm-config">
+window.ColesPerformanceMiniConfig = {
+  links: { fullReport: '' },
+  linkTarget: '_top',   // open Staffbase pages in the main window, not inside the iframe
+  defaultPeriod: 'thisWeek'
+};
+</script>
+
+<!-- ==========================================================================
+     MOCK DATA (illustrative only)
+     Uses the same store, targets and sales model as storeperformance.html,
+     so This Week sales match the full widget. Replace with a live source that
+     returns the same snapshot shape.
+     ========================================================================== -->
+<script id="spm-mock-data">
+window.ColesPerformanceMiniData = {
+  store: { name: 'Coles Toowoomba Grand Central', manager: 'Ramak' },
+  sales: {
+    openHour: 6, closeHour: 22,
+    hourlyProfile: [2.4, 4.0, 5.5, 7.0, 8.0, 8.5, 8.0, 7.0, 6.5, 7.0, 8.0, 8.5, 7.0, 5.0, 4.0, 3.5],
+    weekdayWeights: [0.92, 0.88, 0.93, 1.05, 1.08, 1.18, 0.96],   // Mon … Sun
+    weekTarget: 1850000,                                          // this week's store sales target
+    variance: { today: 0.061, thisWeek: 0.0274 }                  // sales vs target
+  },
+  closures: [{ monthDay: '12-25', name: 'Christmas Day' }],
+  // [actual, target]
+  kpis: {
+    today:    { labour: [10.6, 11.0], csat: [86, 90], tasks: [89.1, 98] },
+    thisWeek: { labour: [10.8, 11.0], csat: [87, 90], tasks: [92.0, 98] }
+  },
+  // Highest-priority items from the full widget's attention list.
+  attention: {
+    today:    ['Online orders', 'Tasks', 'Food safety'],
+    thisWeek: ['Online orders', 'Food safety', 'Tasks']
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  const DATA = window.ColesPerformanceMiniData;
+  const CONFIG = window.ColesPerformanceMiniConfig || { links: {} };
+  const LOCALE = 'en-AU';
+  const PERIODS = [{ key: 'today', label: 'Today' }, { key: 'thisWeek', label: 'This week' }];
+
+  /* ---------- helpers ---------- */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const NF1 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+  const NF2 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const AUD = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 });
+  const money = (v) => AUD.format(Math.round(v));
+  const moneyK = (v) => v >= 1e6 ? '$' + NF2.format(v / 1e6) + 'm' : '$' + NF1.format(v / 1000) + 'k';
+  const pct = (v) => NF1.format(round1(v)) + '%';
+  const TIME = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
+  const fmtTime = (d) => TIME.format(d).replace(/\s?([ap])\.?m\.?/i, (m, p) => p.toLowerCase() + 'm');
+
+  const svg = (d, sw) => '<span class="spm-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg></span>';
+  const ICON = {
+    up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.6),
+    down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 2.6),
+    dot: svg('<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'),
+    alert: svg('<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4.5M12 17.2v.3"/>', 2.4),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 2.4),
+    chev: svg('<path d="m9 6 6 6-6 6"/>')
+  };
+
+  /* ---------- mock source ----------
+     Sales to date = target for the trading time elapsed × (1 + variance).
+     Targets use the same weekly target, weekday weights and hourly profile
+     as the full widget. */
+  const MockSource = {
+    getSnapshot(key, now) {
+      const S = DATA.sales;
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const idx = (today.getDay() + 6) % 7;
+      const mon = addDays(today, -idx);
+      const closedName = (d) => { const md = pad(d.getMonth() + 1) + '-' + pad(d.getDate()); const c = (DATA.closures || []).find((x) => x.monthDay === md); return c ? c.name : null; };
+      const weights = S.weekdayWeights.map((w, i) => closedName(addDays(mon, i)) ? 0 : w);
+      const dayTargets = weights.map((w) => S.weekTarget * w / sum(weights));
+      const profile = S.hourlyProfile.map((v) => v / sum(S.hourlyProfile));
+      const hours = S.closeHour - S.openHour;
+      const elapsed = clamp(now.getHours() + now.getMinutes() / 60 - S.openHour, 2, hours);
+      const frac = sum(profile.map((s, i) => s * clamp(elapsed - i, 0, 1)));
+
+      let target, full, closed = closedName(today);
+      if (key === 'today') { target = dayTargets[idx] * frac; full = dayTargets[idx]; }
+      else { target = sum(dayTargets.slice(0, idx)) + dayTargets[idx] * frac; full = S.weekTarget; }
+      const actual = target * (1 + S.variance[key]);
+      const k = DATA.kpis[key];
+      const updated = new Date(now); updated.setMinutes(Math.floor(now.getMinutes() / 15) * 15, 0, 0);
+      return {
+        store: DATA.store, updated, closed: key === 'today' ? closed : null,
+        kpis: [
+          { id: 'sales', label: key === 'today' ? 'Sales today' : 'Sales this week', format: 'money', better: 'higher', actual, target, full, band: 0.5, critical: 3 },
+          { id: 'labour', label: 'Labour cost', format: 'pct', better: 'lower', actual: k.labour[0], target: k.labour[1], band: 0.1, critical: 0.5 },
+          { id: 'csat', label: 'Satisfaction', format: 'pct', better: 'higher', actual: k.csat[0], target: k.csat[1], band: 0.5, critical: 4 },
+          { id: 'tasks', label: 'Task completion', format: 'pct', better: 'higher', actual: k.tasks[0], target: k.tasks[1], band: 0.5, critical: 4 }
+        ],
+        attention: DATA.attention[key] || []
+      };
+    }
+  };
+
+  /* ---------- rules ---------- */
+  // Positive gap = better than target: % for money, points for percentages.
+  const gapOf = (m) => m.format === 'money' ? (m.actual / m.target - 1) * 100 : (m.better === 'lower' ? m.target - m.actual : m.actual - m.target);
+  function statusOf(m) {
+    const g = gapOf(m);
+    if (g > m.band + 1e-9) return 'above';
+    if (g >= -m.band - 1e-9) return 'on';
+    return g > -m.critical ? 'below' : 'critical';
+  }
+  const STATUS = { above: 'Ahead of target', on: 'On target', below: 'Behind target', critical: 'Action needed' };
+  const BADGE_ICON = { above: ICON.up, on: ICON.dot, below: ICON.down, critical: ICON.alert };
+  function deltaText(m) {
+    const g = gapOf(m);
+    if (Math.abs(g) < 0.05) return 'On target';
+    const unit = m.format === 'money' ? '%' : ' pts';
+    const word = m.better === 'lower' ? (g > 0 ? 'under' : 'over') : (g > 0 ? 'above' : 'below');
+    return NF1.format(Math.abs(round1(g))) + unit + ' ' + word + ' target';
+  }
+
+  /* ---------- render ---------- */
+  const $ = (id) => document.getElementById(id);
+  const state = { period: CONFIG.defaultPeriod === 'today' ? 'today' : 'thisWeek', snap: null };
+
+  function render() {
+    const s = state.snap = MockSource.getSnapshot(state.period, new Date());
+    $('spm-sub').textContent = s.store.name;
+    $('spm-updated').textContent = 'Updated ' + fmtTime(s.updated);
+    $('spm-tabs').innerHTML = PERIODS.map((p) => '<button type="button" class="spm-tab" data-period="' + p.key + '" aria-pressed="' + (p.key === state.period) + '">' + p.label + '</button>').join('');
+
+    $('spm-grid').innerHTML = s.kpis.map((m) => {
+      if (m.id === 'sales' && s.closed) {
+        return tile(m.label, 'Closed', 'on', '<div class="spm-tile__delta">' + esc(s.closed) + '</div>', '');
+      }
+      const st = statusOf(m);
+      const value = m.format === 'money' ? money(m.actual) : pct(m.actual);
+      const tone = st === 'above' || st === 'on' ? 'is-good' : st === 'below' ? 'is-warn' : 'is-bad';
+      const hint = m.format === 'money' ? 'Target ' + money(m.target) + ' · on pace for ' + moneyK(m.actual / m.target * m.full) : 'Target ' + pct(m.target);
+      return tile(m.label, value, st, '<div class="spm-tile__delta ' + tone + '" title="' + esc(hint) + '">' + esc(deltaText(m)) + '</div>', '');
+    }).join('');
+
+    const items = s.attention;
+    $('spm-attention').innerHTML = '<button type="button" class="spm-sum' + (items.length ? '' : ' is-clear') + '" data-action="full">' +
+      '<span class="spm-sum__tile">' + (items.length ? ICON.alert : ICON.check) + '</span>' +
+      '<span class="spm-sum__body"><span class="spm-sum__title">' + (items.length ? items.length + (items.length > 1 ? ' items need' : ' item needs') + ' attention' : 'Everything is on track') + '</span>' +
+      '<span class="spm-sum__text">' + esc(items.length ? items.join(' · ') : 'View full store performance') + '</span></span>' +
+      '<span class="spm-sum__chev">' + ICON.chev + '</span></button>';
+  }
+  function tile(label, value, st, delta, target) {
+    return '<div class="spm-tile" role="group" aria-label="' + esc(label + ': ' + value + ', ' + STATUS[st]) + '">' +
+      '<div class="spm-tile__top"><span class="spm-tile__label">' + esc(label) + '</span><span class="spm-badge spm-badge--' + st + '" title="' + STATUS[st] + '">' + BADGE_ICON[st] + '<span class="spm-sr">' + STATUS[st] + '</span></span></div>' +
+      '<div class="spm-tile__value">' + esc(value) + '</div>' + delta + target + '</div>';
+  }
+
+  /* ---------- events ---------- */
+  let toastTimer = 0;
+  function toast(html) {
+    const t = $('spm-toast'); t.innerHTML = html; t.classList.add('is-on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('is-on'), 3200);
+  }
+  $('spm').addEventListener('click', (e) => {
+    const per = e.target.closest('[data-period]');
+    if (per) { if (per.dataset.period !== state.period) { state.period = per.dataset.period; render(); $('spm-tabs').querySelector('[data-period="' + state.period + '"]').focus({ preventScroll: true }); } return; }
+    if (e.target.closest('[data-action="full"]')) {
+      const url = (CONFIG.links || {}).fullReport;
+      if (url) { const a = document.createElement('a'); a.href = url; a.target = CONFIG.linkTarget || '_top'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+      else toast('Link placeholder. Set <code>links.fullReport</code> to the Store Performance page.');
+    }
+  });
+
+  // Keep "today" figures current while the page is open.
+  setInterval(render, 15 * 60 * 1000);
+  render();
+})();
+</script>
+
+</body>
+</html>
