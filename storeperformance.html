@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="widget-name" content="Coles Store Performance" />
-<meta name="widget-description" content="Store Manager view of store performance at Coles Toowoomba Grand Central: KPIs against target, what needs attention, sales, departments, operational execution, workforce and regional benchmarks. Iteration 1, illustrative demonstration data." />
+<meta name="widget-description" content="Store Manager view of store performance at Coles Toowoomba Grand Central: headline KPIs against target, what needs attention, sales and department performance. Iteration 1, illustrative demonstration data." />
 <title>Coles Store Performance</title>
 <style>
   /* ==========================================================================
@@ -145,8 +145,6 @@
   .sp-section.is-collapsed .sp-chev { transform: rotate(-90deg); }
   .sp-section__body { padding: 0 16px 16px; }
   .sp-section.is-collapsed .sp-section__body { display: none; }
-  .sp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-  .sp-pair > .sp-section { margin-bottom: 12px; }
 
   /* ---------- requires your attention ---------- */
   .sp-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
@@ -184,8 +182,8 @@
   .sp-hint { display: block; width: 100%; font-size: 12.5px; color: var(--text2); margin-top: 2px; }
 
   /* ---------- sales ---------- */
-  .sp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-  .sp-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .sp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .sp-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sp-chart { border: 1px solid var(--sep); border-radius: 14px; padding: 12px 12px 6px; min-width: 0; }
   .sp-chart__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
   .sp-chart__title { font-size: 14px; font-weight: 700; }
@@ -266,52 +264,12 @@
   .sp-task--more { font-size: 13px; color: var(--text2); justify-content: center; min-height: 40px; }
   .sp-empty { padding: 14px; font-size: 14px; color: var(--text2); text-align: center; }
 
-  /* ---------- operational execution ---------- */
-  .sp-optiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
-  .sp-optile { display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 11px 12px; border: 1px solid var(--sep); border-radius: 14px; background: #fff; text-align: left; transition: border-color .15s, background .15s; }
-  .sp-optile:hover { background: #fafafc; }
-  .sp-optile[aria-expanded="true"] { border: 2px solid var(--text); padding: 10px 11px; }
-  .sp-optile__name { font-size: 13.5px; font-weight: 650; line-height: 1.25; }
-  .sp-optile__nums { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-  .sp-optile__pct { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .sp-optile__count { font-size: 12.5px; color: var(--text2); font-variant-numeric: tabular-nums; }
-  .sp-optile__foot { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; }
-  .sp-bar { height: 6px; border-radius: 3px; background: #ececf1; overflow: hidden; }
-  .sp-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--green); }
-  .sp-bar.is-below > span { background: var(--amber); }
-  .sp-bar.is-critical > span { background: var(--red); }
-  .sp-opdetail { margin-top: 12px; border-top: 1px solid var(--sep); padding-top: 12px; }
-  .sp-opdetail__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .sp-opdetail__title { flex: 1; font-size: 16px; font-weight: 750; }
-  .sp-opdetail .sp-figs { margin-bottom: 12px; }
-
-  /* ---------- workforce ---------- */
-  .sp-wtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
-  .sp-wtile { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
-  .sp-wtile .sp-bar { margin-top: 6px; background: #e1e1e8; }
-
-  /* ---------- benchmarks ---------- */
-  .sp-bench { display: flex; flex-direction: column; gap: 12px; }
-  .sp-bench__row { min-width: 0; }
-  .sp-bench__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; }
-  .sp-bench__label { font-size: 14px; font-weight: 650; }
-  .sp-bench__bars { display: grid; grid-template-columns: 54px minmax(0, 1fr) 58px; align-items: center; gap: 4px 8px; font-size: 12.5px; }
-  .sp-bench__who { color: var(--text2); font-weight: 600; }
-  .sp-bench__track { height: 10px; border-radius: 5px; background: #f0f0f4; overflow: hidden; }
-  .sp-bench__fill { height: 100%; border-radius: 5px; }
-  .sp-bench__fill--store { background: var(--accent); }
-  .sp-bench__fill--region { background: #a1a1a6; }
-  .sp-bench__val { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
-
   .sp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 4px 4px 0; font-size: 12px; color: var(--text3); }
 
   /* ---------- responsive: tablet / narrow desktop (768–1023) ---------- */
   @container sp (max-width: 1006px) {
     .sp-insights { grid-template-columns: minmax(0, 1fr); }
-    .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .sp-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .sp-kpi__value { font-size: 23px; }
-    .sp-col-key { display: none; }
   }
   /* ---------- large mobile (480–767) ---------- */
   @container sp (max-width: 750px) {
@@ -327,21 +285,23 @@
     .sp-kpi { padding: 11px 12px; }
     .sp-kpi__value { font-size: 22px; }
     .sp-kpidetail__grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-    .sp-charts { grid-template-columns: minmax(0, 1fr); }
     .sp-dtable { display: none; }
     .sp-dcards { display: flex; }
     .sp-section__head { min-height: 56px; padding: 10px 14px; }
     .sp-section__body { padding: 0 14px 14px; }
     .sp-insight__detail { padding: 0 14px 14px; }
     .sp-btn { min-height: 44px; }
-    .sp-optiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .sp-wtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   /* ---------- mobile (< 480) ---------- */
   @container sp (max-width: 462px) {
     .sp-perf { padding: 8px 10px 12px; }
     .sp-seg { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .sp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Sales figures become label/value rows so long dollar values never wrap. */
+    .sp-stats { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .sp-stats .sp-fig { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px; padding: 9px 12px; }
+    .sp-stats .sp-fig__label { grid-column: 1; grid-row: 1; }
+    .sp-stats .sp-fig__value { grid-column: 2; grid-row: 1; margin: 0; font-size: 17px; white-space: nowrap; }
+    .sp-stats .sp-fig__sub { grid-column: 1 / -1; }
     .sp-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sp-figs .sp-fig:nth-child(3) { grid-column: 1 / -1; }
     .sp-spark { display: none; }
@@ -352,7 +312,6 @@
   @container sp (max-width: 359px) {
     .sp-kpi { padding: 10px; }
     .sp-kpi__value { font-size: 20px; }
-    .sp-optiles, .sp-wtiles { grid-template-columns: minmax(0, 1fr); }
     .sp-meta { font-size: 12.5px; }
   }
   @media (prefers-reduced-motion: reduce) { .sp-perf * { transition: none !important; } }
@@ -407,6 +366,8 @@ window.ColesPerformanceConfig = {
     policies: '',        // Policies and procedures (e.g. food safety)
     recognition: ''      // Recognition / shout-outs
   },
+  // KPI cards shown at the top (ids from metrics in the mock data). The others still feed the attention list.
+  headlineKpis: ['sales', 'labour', 'csat', 'tasks'],
   linkTarget: '_top',    // open Staffbase pages in the main window, not inside the iframe
   // Optional: post the widget height to the parent page ({ type: 'sp-widget-height', height }).
   // Off by default: the existing widgets don't use a resize message.
@@ -425,7 +386,7 @@ window.ColesPerformanceConfig = {
      ========================================================================== -->
 <script id="sp-mock-data">
 window.ColesPerformanceMockData = {
-  store: { name: 'Coles Toowoomba Grand Central', id: '0742', region: 'QLD South West', manager: 'Elisa Simmons', tradingHours: '6:00am – 10:00pm' },
+  store: { name: 'Coles Toowoomba Grand Central', id: '0742', region: 'QLD South West', manager: 'Ramak', tradingHours: '6:00am – 10:00pm' },
 
   // Sales model: daily targets come from weekly targets × weekday weights.
   sales: {
@@ -435,8 +396,9 @@ window.ColesPerformanceMockData = {
     weekdayWeights: [0.92, 0.88, 0.93, 1.05, 1.08, 1.18, 0.96],       // Mon … Sun
     basketByWeekday: [40.2, 39.4, 40.6, 42.3, 43.1, 44.8, 41.5],      // average basket ($)
     // Weekly targets by week offset from the current week (0 = this week).
-    weekTargets: { '-6': 768000, '-5': 772000, '-4': 776000, '-3': 784000, '-2': 792000, '-1': 805000, '0': 820000, '1': 836000, '2': 790000 },
-    defaultWeekTarget: 770000,
+    // Scaled for a large full-line Coles supermarket (about $1.85m a week).
+    weekTargets: { '-6': 1720000, '-5': 1735000, '-4': 1750000, '-3': 1765000, '-2': 1790000, '-1': 1815000, '0': 1850000, '1': 1960000, '2': 1780000 },
+    defaultWeekTarget: 1730000,
     // Sales versus target by week offset (0.0274 = 2.74% above target).
     weekVariance: { '-6': 0.006, '-5': -0.004, '-4': 0.004, '-3': 0.011, '-2': -0.008, '-1': 0.016, '0': 0.0274 }
   },
@@ -616,15 +578,6 @@ window.ColesPerformanceMockData = {
     thisMonth: { rosteredLabel: 'Rostered this month', rostered: 25, team: 25, onLeave: 4, planned: 1452, actual: 1466,  unfilled: 9, coverage: 95, training: 88, acks: 7 }
   },
   workforceTargets: { coverage: 98, training: 95 },
-
-  // Fictional regional averages (comparable stores in the region).
-  benchmarks: {
-    today:     { salesGrowth: 1.8, csat: 85, tasks: 93, osa: 96.6, online: 95.0 },
-    yesterday: { salesGrowth: 2.0, csat: 86, tasks: 94, osa: 96.8, online: 95.5 },
-    thisWeek:  { salesGrowth: 2.1, csat: 85, tasks: 94, osa: 96.8, online: 95.5 },
-    lastWeek:  { salesGrowth: 1.6, csat: 86, tasks: 94, osa: 96.9, online: 96.0 },
-    thisMonth: { salesGrowth: 2.4, csat: 86, tasks: 94, osa: 96.9, online: 95.8 }
-  }
 };
 </script>
 
@@ -642,6 +595,7 @@ window.ColesPerformanceMockData = {
     { key: 'lastWeek', label: 'Last Week' },
     { key: 'thisMonth', label: 'This Month' }
   ];
+  const HEADLINE_KPIS = CONFIG.headlineKpis || ['sales', 'labour', 'csat', 'tasks'];
   const PERIOD_INDEX = { today: 0, yesterday: 1, thisWeek: 2, lastWeek: 3, thisMonth: 4 };
 
   /* ========================================================================
@@ -668,7 +622,8 @@ window.ColesPerformanceMockData = {
     aud: new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }),
     aud2: new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     int: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }),
-    one: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
+    one: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 }),
+    two: new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   };
   const DF = {
     wd: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }),
@@ -684,7 +639,7 @@ window.ColesPerformanceMockData = {
   const fmtTime = (d) => DF.time.format(d).replace(/\s?([ap])\.?m\.?/i, (m, p) => p.toLowerCase() + 'm');
   const fmtHourLabel = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
   const fmtMoney = (v) => NF.aud.format(Math.round(v));
-  const fmtMoneyK = (v) => v >= 1e6 ? '$' + NF.one.format(v / 1e6) + 'm' : v >= 1000 ? '$' + NF.one.format(v / 1000) + 'k' : '$' + NF.int.format(v);
+  const fmtMoneyK = (v) => v >= 1e6 ? '$' + NF.two.format(v / 1e6) + 'm' : v >= 1000 ? '$' + NF.one.format(v / 1000) + 'k' : '$' + NF.int.format(v);
   const fmtPct = (v) => NF.one.format(round1(v)) + '%';
   const fmtSigned = (v, unit) => { const r = round1(v); return (r > 0 ? '+' : r < 0 ? '−' : '') + NF.one.format(Math.abs(r)) + unit; };
   const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
@@ -701,7 +656,7 @@ window.ColesPerformanceMockData = {
   /* ========================================================================
      2. Mock performance source
         getSnapshot(periodKey, now) → one internally consistent snapshot:
-        { meta, period, sales, kpis[], departments[], ops[], workforce, benchmarks[] }
+        { meta, period, sales, kpis[], departments[], ops[], workforce }
         Replace with a source that calls real systems and returns the same shape.
      ======================================================================== */
   const MockPerformanceSource = (function () {
@@ -941,21 +896,12 @@ window.ColesPerformanceMockData = {
       const w = DATA.workforce[key];
       const workforce = Object.assign({}, w, { labourPct: val.labour, labourBudget: DATA.metrics.labour.target, targets: DATA.workforceTargets });
 
-      const b = DATA.benchmarks[key];
-      const growth = (ps.sales.actual / ps.sales.prev - 1) * 100;
-      const benchmarks = [
-        { id: 'growth', label: 'Sales growth vs ' + ps.info.compare, store: growth, region: b.salesGrowth, unit: 'pct-signed' },
-        { id: 'csat', label: 'Customer satisfaction', store: val.csat, region: b.csat, unit: 'pct' },
-        { id: 'tasks', label: 'Task completion', store: tasksPct, region: b.tasks, unit: 'pct' },
-        { id: 'osa', label: 'On-shelf availability', store: val.osa, region: b.osa, unit: 'pct' },
-        { id: 'online', label: 'Online fulfilment', store: val.online, region: b.online, unit: 'pct' }
-      ];
 
       const updated = new Date(now); updated.setMinutes(Math.floor(now.getMinutes() / 15) * 15, 0, 0);
       return {
         meta: Object.assign({}, DATA.store, { updated }),
         period: Object.assign({ key, label: PERIODS[pi].label, granularity: ps.granularity, current: key === 'today' || key === 'thisWeek' || key === 'thisMonth' }, ps.info),
-        sales: ps.sales, kpis, departments, ops, workforce, benchmarks
+        sales: ps.sales, kpis, departments, ops, workforce
       };
     }
 
@@ -1039,7 +985,7 @@ window.ColesPerformanceMockData = {
           area: dn, metric: n + ' of ' + ot.outstanding + ' open tasks',
           detail: byDept[top].map((i) => i.title).join('; ') + '. Store task completion is ' + fmtPct(k.tasks.actual) + ' against a ' + fmtPct(k.tasks.target) + ' target.',
           figs: [fig('Overdue in ' + shortDept(top), String(n)), fig('Open store-wide', String(ot.outstanding)), fig('Task completion', fmtPct(k.tasks.actual), 'Target ' + fmtPct(k.tasks.target))],
-          actions: [{ type: 'ops', id: 'ops', label: 'View tasks' }, { type: 'dept', id: top, label: 'View ' + shortDept(top) }, { type: 'link', key: 'tasks', label: 'Open task list' }] });
+          actions: [{ type: 'dept', id: top, label: 'View ' + shortDept(top) }, { type: 'link', key: 'tasks', label: 'Open task list' }] });
       }
     }
 
@@ -1050,7 +996,7 @@ window.ColesPerformanceMockData = {
         title: 'Operational task completion is ' + NF.one.format(round1(tk.target - tk.actual)) + ' percentage points below target',
         area: 'Store-wide', metric: fmtPct(tk.actual) + ' vs ' + fmtPct(tk.target) + ' target',
         detail: ot.completed + ' of ' + ot.total + ' daily operational tasks are complete for ' + periodPhrase(P) + ', with ' + ot.overdue + ' ' + (ot.past ? 'not completed' : 'overdue') + '.',
-        figs: kpiFigs(tk), actions: [{ type: 'ops', id: 'ops', label: 'View tasks' }, { type: 'link', key: 'tasks', label: 'Open task list' }] });
+        figs: kpiFigs(tk), actions: [{ type: 'link', key: 'tasks', label: 'Open task list' }] });
     }
 
     // Mandatory food safety checks
@@ -1061,10 +1007,10 @@ window.ColesPerformanceMockData = {
         area: uniq(fs.items.map((i) => i.deptName)).join(', ') || 'Food safety', metric: fs.completed + ' of ' + fs.total + ' complete',
         detail: (fs.items.length ? fs.items.map((i) => i.title + ' (' + i.deptName + ', ' + i.when.toLowerCase() + ')').join('; ') + '. ' : '') + 'Compliance completion is ' + fmtPct(k.compliance.actual) + ' against a ' + fmtPct(k.compliance.target) + ' target.',
         figs: [fig('Incomplete', String(fs.outstanding)), fig('Completed', fs.completed + ' / ' + fs.total), fig('Compliance', fmtPct(k.compliance.actual), 'Target ' + fmtPct(k.compliance.target))],
-        actions: [{ type: 'ops', id: 'food', label: 'View food safety checks' }, { type: 'link', key: 'policies', label: 'Food safety procedure' }] });
+        actions: [{ type: 'link', key: 'tasks', label: 'Open task list' }, { type: 'link', key: 'policies', label: 'Food safety procedure' }] });
     } else {
       const cp = k.compliance, cpS = statusOf(cp.def, cp.actual, cp.target);
-      if (cpS === 'below' || cpS === 'critical') add({ id: 'compliance', priority: 'medium', weight: 4, title: 'Compliance completion is below target', area: 'Store-wide', metric: fmtPct(cp.actual) + ' vs ' + fmtPct(cp.target), detail: 'Some mandatory checks are still open for ' + periodPhrase(P) + '.', figs: kpiFigs(cp), actions: [{ type: 'ops', id: 'whs', label: 'View checks' }] });
+      if (cpS === 'below' || cpS === 'critical') add({ id: 'compliance', priority: 'medium', weight: 4, title: 'Compliance completion is below target', area: 'Store-wide', metric: fmtPct(cp.actual) + ' vs ' + fmtPct(cp.target), detail: 'Some mandatory checks are still open for ' + periodPhrase(P) + '.', figs: kpiFigs(cp), actions: [{ type: 'link', key: 'tasks', label: 'Open task list' }] });
     }
 
     // Customer satisfaction
@@ -1110,7 +1056,7 @@ window.ColesPerformanceMockData = {
         area: d.name, metric: fmtValue(m.format, m.actual) + ' vs ' + fmtValue(m.format, m.target) + ' target',
         detail: m.label + ' is ' + fmtValue(m.format, m.actual) + ' for ' + periodPhrase(P) + ', against a target of ' + fmtValue(m.format, m.target) + '.',
         figs: [fig('Actual', fmtValue(m.format, m.actual)), fig('Target', fmtValue(m.format, m.target)), fig('Department tasks', fmtPct(d.tasks))],
-        actions: [{ type: 'dept', id: d.id, label: 'View ' + shortDept(d.id) }].concat(m.id === 'promo' ? [{ type: 'ops', id: 'promo', label: 'View promotions' }] : m.id === 'replen' || m.id === 'cartons' ? [{ type: 'ops', id: 'replen', label: 'View replenishment' }] : []) });
+        actions: [{ type: 'dept', id: d.id, label: 'View ' + shortDept(d.id) }] });
     }));
 
     // Unfilled shifts
@@ -1153,7 +1099,7 @@ window.ColesPerformanceMockData = {
   const state = {
     period: 'thisWeek',
     snap: null, insights: [],
-    kpi: null, insight: null, dept: null, opsCat: null,
+    kpi: null, insight: null, dept: null,
     showAllInsights: false,
     collapsed: null,            // set on first render from the widget width
     chartSel: {},               // selected bucket per chart
@@ -1205,15 +1151,12 @@ window.ColesPerformanceMockData = {
     const phrase = { today: 'today', yesterday: 'yesterday', thisWeek: 'for the week to date', lastWeek: 'last week', thisMonth: 'for the month to date' }[P.key];
     const verb = P.current ? 'is tracking' : 'finished';
     let sentence = 'Your store ' + verb + ' <b>' + NF.one.format(Math.abs(round1(g))) + '% ' + (g >= 0 ? 'above' : 'below') + '</b> its sales target ' + phrase + '.';
-    const tops = uniq(state.insights.filter((i) => i.priority === 'high').map((i) => i.short || i.area)).slice(0, 2);
     const names = state.insights.filter((i) => i.priority === 'high').slice(0, 2).map((i) => topicOf(i));
     if (names.length) sentence += ' ' + cap(joinAnd(uniq(names))) + ' ' + (uniq(names).length > 1 ? 'require' : 'requires') + ' your attention' + (P.key === 'today' ? ' today' : '') + '.';
     else sentence += ' Nothing needs urgent attention.';
-    void tops;
     $('sp-summary').innerHTML = sentence;
     $('sp-meta').innerHTML =
       '<span>' + ICON.store + esc(s.meta.name) + ' · Store ' + esc(s.meta.id) + '</span>' +
-      '<span>' + ICON.person + esc(s.meta.manager) + ', Store Manager</span>' +
       '<span>' + ICON.cal + esc(P.label + ': ' + P.range) + '</span>' +
       '<span>' + ICON.refresh + 'Updated ' + esc(fmtTime(s.meta.updated)) + '</span>';
     $('sp-foot-updated').textContent = 'Last updated ' + fmtShort(s.meta.updated) + ', ' + fmtTime(s.meta.updated);
@@ -1250,7 +1193,7 @@ window.ColesPerformanceMockData = {
 
   function renderKpis() {
     const s = state.snap, P = s.period;
-    $('sp-kpis').innerHTML = s.kpis.map((x) => {
+    $('sp-kpis').innerHTML = s.kpis.filter((x) => HEADLINE_KPIS.indexOf(x.id) >= 0).map((x) => {
       const st = statusOf(x.def, x.actual, x.target);
       const ch = changeOf(x.def, x.actual, x.prev);
       const open = state.kpi === x.id;
@@ -1260,7 +1203,7 @@ window.ColesPerformanceMockData = {
         '<div class="sp-kpi__target">Target ' + esc(fmtValue(x.def.format, x.target)) + (x.def.suffix ? ' ' + esc(x.def.suffix) : '') + '</div>' +
         '<div class="sp-kpi__foot"><div class="sp-kpi__lines">' +
           '<span class="sp-delta ' + (st === 'above' || st === 'on' ? 'is-good' : 'is-bad') + '">' + esc(varianceText(x.def, x.actual, x.target)) + '</span>' +
-          '<span>' + deltaHTML(ch, 'vs ' + P.compare) + '</span></div>' +
+          (x.id === 'sales' && P.current ? '<span class="sp-muted">On pace for ' + esc(fmtMoneyK(x.actual / x.target * s.sales.fullTarget)) + ' ' + (P.key === 'today' ? 'today' : P.key === 'thisWeek' ? 'this week' : 'this month') + '</span>' : '<span>' + deltaHTML(ch, 'vs ' + P.compare) + '</span>') + '</div>' +
           sparkSVG(x.history, x.def, st) + '</div></button>';
     }).join('');
     renderKpiDetail();
@@ -1271,7 +1214,7 @@ window.ColesPerformanceMockData = {
     const x = state.kpi && state.snap.kpis.find((k) => k.id === state.kpi);
     if (!x) { box.innerHTML = ''; return; }
     const P = state.snap.period, st = statusOf(x.def, x.actual, x.target), ch = changeOf(x.def, x.actual, x.prev);
-    const section = { sales: 'sales', labour: 'workforce', csat: 'departments', tasks: 'ops', osa: 'departments', online: 'departments', loss: 'departments', compliance: 'ops' }[x.id];
+    const section = { sales: 'sales', csat: 'departments', tasks: 'departments', osa: 'departments', online: 'departments', loss: 'departments', compliance: 'departments' }[x.id];
     box.innerHTML = '<div class="sp-kpidetail" id="sp-kpidetail-panel" role="region" aria-label="' + esc(x.def.label) + ' details">' +
       '<div class="sp-kpidetail__head"><div class="sp-kpidetail__title">' + esc(kpiLabel(x, P)) + '</div>' + statusChip(st) +
       '<button type="button" class="sp-close" data-action="close-kpi" aria-label="Close details"><span>' + ICON.x + '</span></button></div>' +
@@ -1282,7 +1225,7 @@ window.ColesPerformanceMockData = {
           fig(cap(P.compare), fmtValue(x.def.format, x.prev), deltaHTML(ch)) +
         '</div>' +
         '<p class="sp-kpidetail__text">' + esc(x.def.description) + '</p>' +
-        '<div class="sp-actions" style="margin-top:12px"><button type="button" class="sp-btn sp-btn--ghost" data-goto="' + section + '">' + ICON.arrow + 'Go to related section</button></div>' +
+        '<div class="sp-actions" style="margin-top:12px">' + (section ? '<button type="button" class="sp-btn sp-btn--ghost" data-goto="' + section + '">' + ICON.arrow + (section === 'sales' ? 'View sales performance' : 'View departments') + '</button>' : linkBtn('roster', 'View Team Roster')) + '</div>' +
       '</div><div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Trend over the last 6 ' + esc(trendUnit(P.key)) + '</span>' +
         '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Actual</span><span><span class="sp-key sp-key--target"></span>Target</span></span></div>' +
         '<div class="sp-plot" data-chart="trend" tabindex="0" role="img" aria-label="' + esc(x.def.label + ' trend') + '"></div>' +
@@ -1298,10 +1241,7 @@ window.ColesPerformanceMockData = {
   const SECTIONS = [
     { id: 'attention', title: 'Requires your attention' },
     { id: 'sales', title: 'Sales performance' },
-    { id: 'departments', title: 'Department performance' },
-    { id: 'ops', title: 'Operational execution' },
-    { id: 'workforce', title: 'Workforce', pair: 'a' },
-    { id: 'benchmark', title: 'Regional benchmarking', pair: 'b' }
+    { id: 'departments', title: 'Department performance' }
   ];
 
   function sectionShell(sec, sub, badge, body) {
@@ -1315,11 +1255,8 @@ window.ColesPerformanceMockData = {
   }
 
   function renderSections() {
-    const html = SECTIONS.filter((s) => !s.pair).map((s) => RENDER[s.id](s)).join('') +
-      '<div class="sp-pair">' + SECTIONS.filter((s) => s.pair).map((s) => RENDER[s.id](s)).join('') + '</div>';
-    $('sp-sections').innerHTML = html;
+    $('sp-sections').innerHTML = SECTIONS.map((s) => RENDER[s.id](s)).join('');
     drawChart('sales');
-    drawChart('cumulative');
   }
 
   function linkBtn(key, label, icon) {
@@ -1338,7 +1275,7 @@ window.ColesPerformanceMockData = {
     attention(sec) {
       const list = state.insights;
       const high = list.filter((i) => i.priority === 'high').length;
-      const LIMIT = 4;
+      const LIMIT = 3;
       const shown = state.showAllInsights ? list : list.slice(0, LIMIT);
       let body;
       if (!list.length) {
@@ -1366,24 +1303,15 @@ window.ColesPerformanceMockData = {
       const s = state.snap, S = s.sales, P = s.period, def = DATA.metrics.sales;
       const st = statusOf(def, S.actual, S.target);
       const chSales = changeOf(def, S.actual, S.prev);
-      const chTx = changeOf({ format: 'currency', better: 'higher' }, S.transactions, S.prevTransactions);
-      const chBasket = changeOf({ format: 'currency', better: 'higher' }, S.basket, S.prevBasket);
       const stat = (label, value, sub) => '<div class="sp-fig"><div class="sp-fig__label">' + esc(label) + '</div><div class="sp-fig__value">' + esc(value) + '</div><div class="sp-fig__sub">' + sub + '</div></div>';
       const body = '<div class="sp-stats">' +
         stat('Actual sales', fmtMoney(S.actual), statusChip(st)) +
         stat('Target' + (P.current ? ' to date' : ''), fmtMoney(S.target), P.current ? '<span class="sp-muted">' + esc(cap(P.key === 'today' ? 'day' : P.key === 'thisWeek' ? 'week' : 'month')) + ' ' + esc(fmtMoneyK(S.fullTarget)) + ' · on pace for ' + esc(fmtMoneyK(S.actual / S.target * S.fullTarget)) + '</span>' : '<span class="sp-muted">' + esc(P.detail) + '</span>') +
-        stat('Variance to target', fmtSigned((S.actual / S.target - 1) * 100, '%'), '<span class="sp-muted">' + esc((S.actual >= S.target ? '+' : '−') + fmtMoney(Math.abs(S.actual - S.target))) + '</span>') +
         stat('vs ' + P.compare, chSales ? chSales.text : '—', '<span class="sp-muted">' + esc(fmtMoney(S.prev)) + '</span>') +
-        stat('Transactions', NF.int.format(Math.round(S.transactions)), deltaHTML(chTx)) +
-        stat('Average basket', NF.aud2.format(S.basket), deltaHTML(chBasket)) +
         '</div><div class="sp-charts">' +
         '<div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Sales by ' + (P.granularity === 'hour' ? 'hour' : 'day') + '</span>' +
           '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Actual</span><span><span class="sp-key sp-key--target"></span>Target</span><span><span class="sp-key sp-key--prev"></span>' + esc(cap(P.compare)) + '</span>' + (P.current ? '<span><span class="sp-key sp-key--future"></span>Still to trade</span>' : '') + '</span></div>' +
           '<div class="sp-plot" data-chart="sales" tabindex="0" role="img" aria-label="Sales by ' + (P.granularity === 'hour' ? 'hour' : 'day') + ' chart. Use left and right arrow keys to read values."></div>' +
-          '<div class="sp-chart__hint">Tap, hover or use arrow keys for details</div></div>' +
-        '<div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Progress to target</span>' +
-          '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Cumulative sales</span><span><span class="sp-key sp-key--target"></span>Target</span><span><span class="sp-key sp-key--prev"></span>' + esc(cap(P.compare)) + '</span></span></div>' +
-          '<div class="sp-plot" data-chart="cumulative" tabindex="0" role="img" aria-label="Cumulative sales against target chart. Use left and right arrow keys to read values."></div>' +
           '<div class="sp-chart__hint">Tap, hover or use arrow keys for details</div></div>' +
         '</div>';
       return sectionShell(sec, esc(P.label + ' · ' + P.range), statusChip(st, fmtSigned((S.actual / S.target - 1) * 100, '%') + ' vs target'), body);
@@ -1394,17 +1322,15 @@ window.ColesPerformanceMockData = {
       const rows = D.map((d) => deptView(d));
       const flagged = rows.filter((r) => r.status === 'critical' || r.status === 'below').length;
       const table = '<table class="sp-dtable"><caption class="sp-sr">Department performance for ' + esc(state.snap.period.label) + '</caption><thead><tr>' +
-        '<th scope="col">Department</th><th scope="col">Sales vs target</th><th scope="col" class="sp-col-num">Tasks</th><th scope="col" class="sp-col-key">Key measures</th><th scope="col">Status</th><th scope="col" class="sp-col-num">Open actions</th></tr></thead><tbody>' +
+        '<th scope="col">Department</th><th scope="col">Sales vs target</th><th scope="col">Status</th><th scope="col" class="sp-col-num">Open actions</th></tr></thead><tbody>' +
         rows.map((r) => {
           const open = state.dept === r.d.id;
           return '<tr class="sp-drow' + (open ? ' is-open' : '') + '" data-dept-row="' + r.d.id + '">' +
             '<td><button type="button" class="sp-dname" data-dept="' + r.d.id + '" aria-expanded="' + open + '"><span class="sp-chev">' + ICON.chev + '</span><span class="sp-dot" style="background:' + r.d.color + '"></span>' + esc(r.d.name) + '</button></td>' +
             '<td>' + r.salesCell + '</td>' +
-            '<td class="sp-col-num"><div class="sp-cell-main">' + fmtPct(r.d.tasks) + '</div></td>' +
-            '<td class="sp-col-key"><div class="sp-chips">' + r.chips + '</div></td>' +
             '<td>' + statusChip(r.status) + '</td>' +
             '<td class="sp-col-num"><span class="sp-count' + (r.overdue ? ' is-alert' : '') + '" title="' + r.d.items.length + ' open, ' + r.overdue + ' overdue">' + r.d.items.length + '</span></td></tr>' +
-            (open ? '<tr class="sp-ddetail"><td colspan="6">' + deptDetail(r) + '</td></tr>' : '');
+            (open ? '<tr class="sp-ddetail"><td colspan="4">' + deptDetail(r) + '</td></tr>' : '');
         }).join('') + '</tbody></table>';
       const cards = '<div class="sp-dcards">' + rows.map((r) => {
         const open = state.dept === r.d.id;
@@ -1416,75 +1342,6 @@ window.ColesPerformanceMockData = {
           (open ? '<div class="sp-dcard__body">' + deptDetail(r) + '</div>' : '') + '</div>';
       }).join('') + '</div>';
       return sectionShell(sec, esc(D.length + ' departments'), flagged ? '<span class="sp-status sp-status--below">' + ICON.down + flagged + ' need attention</span>' : '', table + cards);
-    },
-
-    ops(sec) {
-      const O = state.snap.ops;
-      const total = sum(O.map((o) => o.total)), done = sum(O.map((o) => o.completed)), overdue = sum(O.map((o) => o.overdue));
-      const past = O[0].past;
-      const tiles = '<div class="sp-optiles">' + O.map((o) => {
-        const pct = o.completed / o.total * 100;
-        const st = pct >= 99.95 ? 'above' : o.overdue > 0 && (o.compliance || pct < 94) ? 'critical' : pct < 98 ? 'below' : 'on';
-        const open = state.opsCat === o.id;
-        return '<button type="button" class="sp-optile" data-ops="' + o.id + '" aria-expanded="' + open + '" aria-label="' + esc(o.name + ': ' + o.completed + ' of ' + o.total + ' complete, ' + o.overdue + (past ? ' not completed' : ' overdue')) + '">' +
-          '<span class="sp-optile__name">' + esc(o.name) + '</span>' +
-          '<span class="sp-optile__nums"><span class="sp-optile__pct">' + fmtPct(pct) + '</span><span class="sp-optile__count">' + o.completed + ' / ' + o.total + '</span></span>' +
-          '<span class="sp-bar' + (st === 'critical' ? ' is-critical' : st === 'below' ? ' is-below' : '') + '"><span style="width:' + pct.toFixed(1) + '%"></span></span>' +
-          '<span class="sp-optile__foot">' + (o.overdue ? '<span class="sp-pill sp-pill--high">' + o.overdue + (past ? ' missed' : ' overdue') + '</span>' : '') +
-          (!past && o.outstanding - o.overdue > 0 ? '<span class="sp-pill sp-pill--medium">' + (o.outstanding - o.overdue) + ' due</span>' : '') +
-          (!o.outstanding ? '<span class="sp-pill" style="background:var(--green-weak);color:var(--green-ink)">' + ICON.check + 'Complete</span>' : '') + '</span></button>';
-      }).join('') + '</div>';
-      let detail = '';
-      const o = state.opsCat && O.find((x) => x.id === state.opsCat);
-      if (o) {
-        detail = '<div class="sp-opdetail" id="sp-opdetail"><div class="sp-opdetail__head"><div class="sp-opdetail__title">' + esc(o.name) + '</div>' +
-          '<button type="button" class="sp-close" data-action="close-ops" aria-label="Close ' + esc(o.name) + '"><span>' + ICON.x + '</span></button></div>' +
-          '<div class="sp-figs">' + fig('Completed', String(o.completed), '<span class="sp-muted">of ' + o.total + ' assigned</span>') +
-          fig(past ? 'Not completed' : 'Outstanding', String(o.outstanding), past ? '' : '<span class="sp-muted">' + (o.outstanding - o.overdue) + ' still due today</span>') +
-          fig(past ? 'Missed' : 'Overdue', String(o.overdue), '') + '</div>' +
-          (o.items.length ? '<div class="sp-subhead">' + (past ? 'Not completed' : 'Open activities') + '</div>' + taskList(o.items, o.more, true) : '<div class="sp-empty">' + ICON.check + ' All ' + esc(o.name.toLowerCase()) + ' complete for ' + esc(periodPhrase(state.snap.period)) + '.</div>') +
-          '<div class="sp-actions">' + linkBtn('tasks', 'Open task list') + '</div></div>';
-      }
-      return sectionShell(sec, esc(NF.int.format(done) + ' of ' + NF.int.format(total) + ' activities complete'), overdue ? '<span class="sp-status sp-status--critical">' + ICON.alert + overdue + (past ? ' missed' : ' overdue') + '</span>' : statusChip('above', 'On track'), tiles + detail);
-    },
-
-    workforce(sec) {
-      const w = state.snap.workforce, P = state.snap.period;
-      const lbDef = DATA.metrics.labour, lbSt = statusOf(lbDef, w.labourPct, w.labourBudget);
-      const hoursPct = w.actual / w.planned * 100;
-      const tile = (label, value, sub, bar) => '<div class="sp-wtile"><div class="sp-fig__label">' + esc(label) + '</div><div class="sp-fig__value">' + esc(value) + '</div>' + (sub ? '<div class="sp-fig__sub">' + sub + '</div>' : '') + (bar || '') + '</div>';
-      const bar = (pct, st) => '<div class="sp-bar' + (st === 'critical' ? ' is-critical' : st === 'below' ? ' is-below' : '') + '"><span style="width:' + clamp(pct, 0, 100).toFixed(1) + '%"></span></div>';
-      const trSt = w.training >= w.targets.training ? 'on' : w.targets.training - w.training > 5 ? 'critical' : 'below';
-      const cvSt = w.coverage >= w.targets.coverage ? 'on' : w.targets.coverage - w.coverage > 5 ? 'critical' : 'below';
-      const body = '<div class="sp-wtiles">' +
-        tile(w.rosteredLabel, w.rostered + ' of ' + w.team, '<span class="sp-muted">' + w.onLeave + ' on leave</span>') +
-        tile('Labour hours', NF.one.format(w.actual) + 'h', '<span class="sp-muted">' + NF.one.format(w.planned) + 'h planned · ' + fmtSigned(hoursPct - 100, '%') + '</span>', bar(Math.min(hoursPct, 100), hoursPct > 102 ? 'below' : 'on')) +
-        tile('Labour cost', fmtPct(w.labourPct), statusChip(lbSt, 'Budget ' + fmtPct(w.labourBudget))) +
-        tile('Unfilled shifts', String(w.unfilled), w.unfilled ? '<span class="sp-delta is-bad">' + ICON.alert + 'Need cover</span>' : '<span class="sp-delta is-good">' + ICON.check + 'All filled</span>') +
-        tile('Coverage vs plan', fmtPct(w.coverage), '<span class="sp-muted">Target ' + fmtPct(w.targets.coverage) + '</span>', bar(w.coverage, cvSt)) +
-        tile('Mandatory training', fmtPct(w.training), '<span class="sp-muted">Target ' + fmtPct(w.targets.training) + '</span>', bar(w.training, trSt)) +
-        tile('Open acknowledgements', String(w.acks), '<span class="sp-muted">Team members yet to acknowledge updates</span>') +
-        '</div><div class="sp-actions">' + linkBtn('roster', 'View Team Roster') + linkBtn('training', 'Training') + linkBtn('communications', 'Team updates') + linkBtn('recognition', 'Recognise the team') + '</div>';
-      return sectionShell(sec, esc(P.label), w.unfilled ? '<span class="sp-status sp-status--below">' + w.unfilled + ' unfilled</span>' : '', body);
-    },
-
-    benchmark(sec) {
-      const B = state.snap.benchmarks;
-      const above = B.filter((b) => b.store >= b.region).length;
-      const body = '<div class="sp-bench">' + B.map((b) => {
-        const diff = b.store - b.region;
-        const better = diff >= 0;
-        const fmtB = (v) => b.unit === 'pct-signed' ? fmtSigned(v, '%') : fmtPct(v);
-        let lo, hi;
-        if (b.unit === 'pct-signed') { lo = Math.min(0, b.store, b.region); hi = Math.max(b.store, b.region) * 1.25 || 1; }
-        else { lo = Math.floor(Math.min(b.store, b.region) - 8); hi = 100; }
-        const w = (v) => clamp((v - lo) / (hi - lo) * 100, 2, 100).toFixed(1);
-        return '<div class="sp-bench__row"><div class="sp-bench__top"><span class="sp-bench__label">' + esc(b.label) + '</span>' +
-          statusChip(better ? (Math.abs(diff) < 0.05 ? 'on' : 'above') : 'below', (better ? (Math.abs(diff) < 0.05 ? 'Level with region' : NF.one.format(Math.abs(round1(diff))) + ' pts above region') : NF.one.format(Math.abs(round1(diff))) + ' pts below region')) + '</div>' +
-          '<div class="sp-bench__bars"><span class="sp-bench__who">Store</span><span class="sp-bench__track"><span class="sp-bench__fill sp-bench__fill--store" style="display:block;width:' + w(b.store) + '%"></span></span><span class="sp-bench__val">' + esc(fmtB(b.store)) + '</span>' +
-          '<span class="sp-bench__who">Region</span><span class="sp-bench__track"><span class="sp-bench__fill sp-bench__fill--region" style="display:block;width:' + w(b.region) + '%"></span></span><span class="sp-bench__val">' + esc(fmtB(b.region)) + '</span></div></div>';
-      }).join('') + '</div>';
-      return sectionShell(sec, esc(state.snap.meta.region + ' average'), '<span class="sp-status sp-status--on">' + above + ' of ' + B.length + ' above</span>', body);
     }
   };
 
@@ -1532,7 +1389,7 @@ window.ColesPerformanceMockData = {
     return '<div class="sp-ddetail__grid">' + tiles.join('') + '</div>' +
       '<div class="sp-subhead">Outstanding actions (' + d.items.length + ')</div>' +
       (d.items.length ? taskList(d.items, 0, false) : '<div class="sp-tasks"><div class="sp-empty">' + ICON.check + ' No outstanding actions.</div></div>') +
-      '<div class="sp-actions">' + (d.items.length ? '<button type="button" class="sp-btn sp-btn--ghost" data-go="section:ops">' + ICON.arrow + 'View operational execution</button>' : '') + linkBtn('communications', 'Message the team') + '</div>';
+      '<div class="sp-actions">' + linkBtn('tasks', 'Open task list') + linkBtn('communications', 'Message the team') + '</div>';
   }
   const mtile = (label, value, st, sub) => '<div class="sp-mtile"><div class="sp-mtile__label">' + esc(label) + '</div><div class="sp-mtile__value">' + esc(value) + ' <span class="sp-status sp-status--' + st + '" title="' + STATUS_LABEL[st] + '">' + STATUS_ICON[st] + '<span class="sp-sr">' + STATUS_LABEL[st] + '</span></span></div><div class="sp-mtile__sub">' + esc(sub) + '</div></div>';
 
@@ -1610,8 +1467,9 @@ window.ColesPerformanceMockData = {
     const xc = (i) => pad.l + step * i + step / 2;
     let g = '';
     // grid + y labels
-    for (let i = 0; i <= 3; i++) {
-      const v = minV + (maxV - minV) * i / 3, yy = y(v).toFixed(1);
+    const divs = fmtAxis === fmtMoneyK ? 5 : 3;   // fifths of a 1/2/2.5/5/10 maximum are round numbers
+    for (let i = 0; i <= divs; i++) {
+      const v = minV + (maxV - minV) * i / divs, yy = y(v).toFixed(1);
       g += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="#ececf1"/>' +
         '<text x="' + (pad.l - 6) + '" y="' + yy + '" dy="3.5" text-anchor="end" font-size="11" fill="#6c6c70">' + esc(fmtAxis(v)) + '</text>';
     }
@@ -1754,7 +1612,6 @@ window.ColesPerformanceMockData = {
     if (act) {
       const a = act.dataset.action;
       if (a === 'close-kpi') { const id = state.kpi; state.kpi = null; renderKpis(); const b = root.querySelector('[data-kpi="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
-      else if (a === 'close-ops') { const id = state.opsCat; state.opsCat = null; renderSections(); const b = root.querySelector('[data-ops="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
       else if (a === 'toggle-insights') { state.showAllInsights = !state.showAllInsights; renderSections(); }
       return;
     }
@@ -1764,13 +1621,10 @@ window.ColesPerformanceMockData = {
     if (ins) { state.insight = state.insight === ins.dataset.insight ? null : ins.dataset.insight; renderSections(); const b = root.querySelector('[data-insight="' + CSS.escape(ins.dataset.insight) + '"]'); if (b) b.focus({ preventScroll: true }); return; }
     const dep = t.closest('[data-dept]') || (t.closest('[data-dept-row]') && !t.closest('.sp-ddetail') ? t.closest('[data-dept-row]') : null);
     if (dep) { const id = dep.dataset.dept || dep.dataset.deptRow; state.dept = state.dept === id ? null : id; renderSections(); focusSame('[data-dept="' + id + '"]'); return; }
-    const op = t.closest('[data-ops]');
-    if (op) { state.opsCat = state.opsCat === op.dataset.ops ? null : op.dataset.ops; renderSections(); focusSame('[data-ops="' + op.dataset.ops + '"]'); return; }
     const go = t.closest('[data-go]');
     if (go) {
       const [type, id] = go.dataset.go.split(':');
       if (type === 'dept') { state.dept = id; state.collapsed.departments = false; renderSections(); goTo('departments'); }
-      else if (type === 'ops') { state.opsCat = id; state.collapsed.ops = false; renderSections(); goTo('ops'); }
       else if (type === 'section') goTo(id);
       return;
     }
@@ -1828,9 +1682,7 @@ window.ColesPerformanceMockData = {
     state.insights = buildInsights(state.snap);
     if (state.insight && !state.insights.some((i) => i.id === state.insight)) state.insight = null;
     if (!state.collapsed) {
-      // Mobile: keep the essentials open and fold the rest to cut scrolling.
-      const compact = isCompact();
-      state.collapsed = { attention: false, sales: false, departments: false, ops: compact, workforce: compact, benchmark: compact };
+      state.collapsed = { attention: false, sales: false, departments: false };
     }
     renderHeader();
     renderPeriods();
@@ -1845,7 +1697,7 @@ window.ColesPerformanceMockData = {
     if (Math.abs(w - lastW) < 2) { postHeight(); return; }
     lastW = w;
     cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => { ['sales', 'cumulative', 'trend'].forEach(drawChart); postHeight(); });
+    raf = requestAnimationFrame(() => { ['sales', 'trend'].forEach(drawChart); postHeight(); });
   }
   function postHeight() {
     if (!CONFIG.postHeightMessage || window.parent === window) return;
