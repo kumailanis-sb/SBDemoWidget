@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="widget-name" content="Coles Store Manager Roster" />
+<meta name="widget-description" content="Store Manager view of the weekly team roster at Coles Toowoomba Grand Central: who is working today, shift times by department, leave, days off and unfilled shifts. Iteration 1 (view only)." />
+<title>Coles Store Roster</title>
+<style>
+  /* ==========================================================================
+     Coles Store Manager Roster — Iteration 1
+     Theme: Tasks app look (iOS-style light) with Coles red accent.
+     Tokens match shiftswapper.html and shiftswapapproval.html.
+     All styles are scoped under .cr-roster so the widget can't clash with a host page.
+     ========================================================================== */
+  html, body { margin: 0; padding: 0; background: transparent; }
+
+  .cr-roster {
+    color-scheme: only light;
+    --accent: #E01A22;
+    --accent-weak: #fde8e9;
+    --accent-ink: #B0141A;
+    --bg: #f2f2f6;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #6c6c70;
+    --text3: #a1a1a6;
+    --sep: #e6e6eb;
+    --red: #e5484d;
+    --red-weak: #fdecec;
+    --red-ink: #b42318;
+    --green: #1f9d55;
+    --green-weak: #e3f6ea;
+    --green-ink: #12643a;
+    --amber: #c27803;
+    --amber-weak: #fff3dd;
+    --amber-ink: #8a4b00;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    container-type: inline-size;
+    max-width: 1280px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: 22px;
+    padding: 8px 16px 16px;
+    font-family: var(--font);
+    font-size: 16px;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .cr-roster *, .cr-roster *::before, .cr-roster *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  .cr-roster button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  .cr-roster input, .cr-roster select { font: inherit; color: inherit; }
+  .cr-roster :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cr-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+  .cr-ic svg { width: 100%; height: 100%; }
+
+  /* ---------- header ---------- */
+  .cr-hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 8px 2px 10px; }
+  .cr-hdr h1 { margin: 0; font-size: 24px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+  .cr-hdr__sub { color: var(--text2); font-size: 14px; margin-top: 3px; }
+  .cr-role-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text2); background: #fff; border: 1px solid var(--sep); border-radius: 12px; padding: 4px 9px; margin-bottom: 2px; white-space: nowrap; }
+  .cr-role-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  /* ---------- manager's overview ---------- */
+  .cr-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .cr-stat { display: flex; align-items: center; gap: 10px; min-width: 0; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; }
+  .cr-stat__icon { width: 32px; height: 32px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--accent-weak); color: var(--accent); }
+  .cr-stat__icon .cr-ic { width: 18px; height: 18px; }
+  .cr-stat__body { min-width: 0; }
+  .cr-stat__value { font-size: 20px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }
+  .cr-stat__label { font-size: 12px; font-weight: 600; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-stat.is-alert .cr-stat__icon { background: var(--red); color: #fff; }
+  .cr-stat.is-alert .cr-stat__value { color: var(--red-ink); }
+  .cr-stat.is-ok .cr-stat__icon { background: var(--green-weak); color: var(--green); }
+
+  /* ---------- toolbar ---------- */
+  .cr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cr-weeknav { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .cr-iconbtn { width: 36px; height: 36px; border-radius: 10px; background: #fff; border: 1px solid var(--sep); display: flex; align-items: center; justify-content: center; color: var(--text); flex: none; transition: background .15s; }
+  .cr-iconbtn:hover { background: #f7f7f9; }
+  .cr-iconbtn .cr-ic { width: 18px; height: 18px; }
+  .cr-btn { height: 36px; padding: 0 12px; border-radius: 10px; background: #fff; border: 1px solid var(--sep); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
+  .cr-btn:hover { background: #f7f7f9; }
+  .cr-btn:disabled { color: var(--text3); cursor: default; background: #fff; }
+  .cr-week { display: flex; align-items: center; gap: 8px; margin-left: 4px; min-width: 0; }
+  .cr-week__label { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .cr-week__tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 700; background: var(--accent-weak); color: var(--accent-ink); white-space: nowrap; }
+  .cr-week__tag:empty { display: none; }
+
+  .cr-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+  .cr-search { position: relative; }
+  .cr-search .cr-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text3); pointer-events: none; }
+  .cr-search input { width: 200px; height: 36px; padding: 0 12px 0 34px; border: 1px solid var(--sep); border-radius: 10px; background: #fff; font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .cr-search input::placeholder { color: var(--text3); }
+  .cr-select { height: 36px; padding: 0 32px 0 12px; border: 1px solid var(--sep); border-radius: 10px; background-color: #fff; font-size: 14px; font-weight: 600; outline: none; -webkit-appearance: none; appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; transition: border-color .15s, box-shadow .15s; }
+  .cr-search input:focus, .cr-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+  .cr-select { max-width: 230px; min-width: 0; text-overflow: ellipsis; }
+  .cr-select.is-set { border-color: var(--text); }
+  .cr-reset { height: 36px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--accent); }
+  .cr-reset:disabled { color: var(--text3); cursor: default; }
+
+  /* ---------- legend ---------- */
+  .cr-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 2px 8px; font-size: 12px; color: var(--text2); }
+  .cr-legend__item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cr-swatch { width: 16px; height: 11px; border-radius: 3px; flex: none; }
+  .cr-swatch--shift { background: #f2f2f6; border-left: 3px solid var(--text3); }
+  .cr-swatch--off { background: #fff; border: 1px solid var(--sep); }
+  .cr-swatch--leave { background: var(--amber-weak); border-left: 3px solid var(--amber); }
+  .cr-swatch--unfilled { background: var(--red-weak); border: 1.5px dashed var(--red); }
+  .cr-swatch--today { background: var(--accent); width: 11px; border-radius: 50%; }
+  .cr-legend__count { margin-left: auto; font-weight: 600; }
+
+  /* ---------- roster grid ---------- */
+  .cr-grid-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .cr-grid-wrap { overflow: auto; max-height: 640px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .cr-table { width: 100%; min-width: 1010px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13px; }
+  .cr-col-emp { width: 224px; }
+  .cr-col-hrs { width: 78px; }
+  .cr-table th, .cr-table td { background: var(--card); border-bottom: 1px solid var(--sep); padding: 6px; vertical-align: middle; text-align: left; }
+  .cr-table thead th { position: sticky; top: 0; z-index: 2; height: 50px; background: #fafafc; font-weight: 600; }
+  .cr-table th:first-child, .cr-table td:first-child { position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--sep); padding-left: 12px; }
+  .cr-table thead th:first-child { z-index: 3; }
+  .cr-table th:last-child, .cr-table td:last-child { text-align: right; padding-right: 12px; }
+
+  .cr-corner { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; }
+  .cr-dayhead { display: flex; flex-direction: column; gap: 1px; }
+  .cr-dayhead__name { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+  .cr-dayhead__date { font-size: 15px; font-weight: 750; align-self: flex-start; line-height: 20px; }
+  .cr-dayhead__note { font-size: 11px; font-weight: 700; color: var(--red-ink); }
+  .cr-table thead th.is-today { background: #fff5f5; }
+  th.is-today .cr-dayhead__name { color: var(--accent-ink); }
+  th.is-today .cr-dayhead__date { background: var(--accent); color: #fff; border-radius: 8px; padding: 0 7px; }
+  .cr-table td.is-today { background: #fffafa; }
+  .cr-table td.is-closed { background: repeating-linear-gradient(-45deg, #fafafc, #fafafc 6px, #f2f2f6 6px, #f2f2f6 12px); }
+
+  /* department rows */
+  .cr-table tr.cr-dept td { background: #f7f7f9; height: 38px; padding-top: 4px; padding-bottom: 4px; }
+  .cr-table tr.cr-dept td.is-today { background: #fbf2f2; }
+  .cr-dept__btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; min-width: 0; }
+  .cr-dept__chev { width: 14px; height: 14px; color: var(--text3); transition: transform .2s; flex: none; }
+  .cr-dept.is-collapsed .cr-dept__chev { transform: rotate(-90deg); }
+  .cr-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .cr-dept__name { font-size: 13px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-dept__count { font-size: 12px; font-weight: 600; color: var(--text2); flex: none; }
+  .cr-cov { font-size: 12px; font-weight: 600; color: var(--text2); white-space: nowrap; }
+  .cr-cov b { color: var(--text); font-weight: 750; }
+  .cr-cov__gap { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; margin-left: 4px; border-radius: 9px; background: var(--red-weak); color: var(--red-ink); font-size: 11px; font-weight: 750; }
+
+  /* employee cell */
+  .cr-emp { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .cr-avatar { width: 32px; height: 32px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .cr-avatar--open { background: var(--red-weak); color: var(--red-ink); border: 1.5px dashed var(--red); }
+  .cr-emp__body { min-width: 0; }
+  .cr-emp__name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; line-height: 1.2; }
+  .cr-emp__name span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cr-emp__role { font-size: 12px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-type { flex: none; font-size: 10px; font-weight: 750; letter-spacing: .03em; padding: 1px 5px; border-radius: 6px; background: #ececf1; color: var(--text2); }
+  .cr-emp--open .cr-emp__name { color: var(--red-ink); }
+
+  /* shift chips */
+  .cr-shift { display: block; width: 100%; text-align: left; border-radius: 10px; padding: 5px 8px; background: #f2f2f6; border-left: 3px solid var(--dc, var(--text3)); transition: background .15s, box-shadow .15s; }
+  .cr-roster button.cr-shift:hover { background: #e9e9ef; }
+  .cr-shift + .cr-shift { margin-top: 4px; }
+  .cr-shift__time { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cr-shift__time .cr-ic { width: 12px; height: 12px; color: var(--text2); }
+  .cr-shift__meta { font-size: 11.5px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cr-shift--leave { background: var(--amber-weak); border-left-color: var(--amber); }
+  .cr-roster button.cr-shift--leave:hover { background: #ffeccc; }
+  .cr-shift--leave .cr-shift__time { color: var(--amber-ink); }
+  .cr-shift--unfilled { background: var(--red-weak); border: 1.5px dashed var(--red); border-left: 3px solid var(--red); }
+  .cr-roster button.cr-shift--unfilled:hover { background: #fbdcdc; }
+  .cr-shift--unfilled .cr-shift__time, .cr-shift--unfilled .cr-shift__meta { color: var(--red-ink); }
+  .cr-off { padding-left: 8px; font-size: 12px; font-weight: 600; color: var(--text3); }
+  .cr-closed { padding-left: 8px; font-size: 12px; font-weight: 600; color: var(--text3); }
+
+  .cr-hrs { font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .cr-hrs__sub { font-size: 11px; color: var(--text2); margin-top: 1px; white-space: nowrap; }
+  .cr-empty { text-align: center; padding: 36px 16px !important; color: var(--text2); font-size: 15px; }
+  .cr-empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+  .cr-empty button { margin-top: 10px; color: var(--accent); font-weight: 650; font-size: 15px; }
+  .cr-foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 8px 4px 0; font-size: 12px; color: var(--text3); }
+
+  /* ---------- shift details sheet ---------- */
+  .cr-sheet-backdrop { position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, .32); display: flex; flex-direction: column; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .cr-sheet-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .cr-sheet { width: 100%; max-width: 560px; max-height: 92%; overflow-y: auto; margin: 0 auto; background: var(--bg); border-radius: 22px 22px 0 0; transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1); padding-bottom: env(safe-area-inset-bottom); }
+  .cr-sheet-backdrop.is-open .cr-sheet { transform: none; }
+  .cr-sheet__grab { width: 38px; height: 5px; border-radius: 3px; background: #c7c7cc; margin: 8px auto 0; }
+  .cr-sheet__head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 10px; }
+  .cr-sheet__head .cr-avatar { width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+  .cr-sheet__title { font-size: 20px; font-weight: 750; line-height: 1.2; }
+  .cr-sheet__sub { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .cr-pronouns { font-size: 14px; font-weight: 500; color: var(--text2); margin-left: 6px; }
+  .cr-sheet__close { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; background: #e4e4ea; color: var(--text2); display: flex; align-items: center; justify-content: center; flex: none; align-self: flex-start; }
+  .cr-sheet__close .cr-ic { width: 16px; height: 16px; }
+  .cr-sheet__body { padding: 0 16px 20px; }
+  .cr-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .cr-pill--green { background: var(--green-weak); color: var(--green-ink); }
+  .cr-pill--amber { background: var(--amber-weak); color: var(--amber-ink); }
+  .cr-pill--red { background: var(--red-weak); color: var(--red-ink); }
+  .cr-pill--grey { background: #ececf1; color: var(--text2); }
+  .cr-sheet__pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .cr-rows { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 12px; }
+  .cr-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; }
+  .cr-row + .cr-row { border-top: 1px solid var(--sep); }
+  .cr-row__icon { width: 32px; height: 32px; border-radius: 10px; background: #f0f0f4; color: var(--text2); display: flex; align-items: center; justify-content: center; flex: none; }
+  .cr-row__label { font-size: 13px; color: var(--text2); }
+  .cr-row__value { font-size: 15px; font-weight: 600; margin-top: 1px; }
+  .cr-row__value small { font-weight: 500; color: var(--text2); font-size: 13px; }
+  .cr-week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 12px 16px 14px; }
+  .cr-week-strip__day { text-align: center; font-size: 11px; color: var(--text2); font-weight: 700; }
+  .cr-week-strip__bar { height: 26px; margin-top: 4px; border-radius: 7px; background: #f2f2f6; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text3); }
+  .cr-week-strip__bar.is-shift { background: var(--dc-weak, #ececf1); color: var(--dc, var(--text)); }
+  .cr-week-strip__bar.is-leave { background: var(--amber-weak); color: var(--amber-ink); }
+  .cr-week-strip__bar.is-sel { box-shadow: 0 0 0 2px var(--text); }
+  .cr-section-label { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; padding: 12px 16px 0; }
+
+  /* ---------- responsive (based on the widget's own width) ---------- */
+  @container (max-width: 900px) {
+    .cr-filters { margin-left: 0; width: 100%; }
+    .cr-search { flex: 1 1 200px; }
+    .cr-search input { width: 100%; }
+  }
+  @container (max-width: 760px) {
+    .cr-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .cr-stat { grid-column: span 2; }
+    .cr-stat:nth-child(n+4) { grid-column: span 3; }
+  }
+  @container (max-width: 560px) {
+    .cr-roster { padding: 6px 10px 12px; }
+    .cr-hdr h1 { font-size: 22px; }
+    .cr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .cr-stat, .cr-stat:nth-child(n+4) { grid-column: auto; }
+    .cr-stat:last-child { grid-column: 1 / -1; }
+    .cr-stat { padding: 8px 10px; }
+    .cr-stat__icon { display: none; }
+    .cr-stat__value { font-size: 18px; }
+    .cr-week { margin-left: 0; width: 100%; order: -1; }
+    .cr-select { flex: 1 1 40%; max-width: none; }
+    .cr-col-emp { width: 150px; }
+    .cr-table { min-width: 870px; }
+    .cr-table .cr-avatar { display: none; }
+    .cr-legend__count { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cr-roster" id="cr-roster">
+  <div class="cr-hdr">
+    <div>
+      <h1>Store Roster</h1>
+      <div class="cr-hdr__sub" id="cr-store">&nbsp;</div>
+    </div>
+    <span class="cr-role-tag">Store Manager</span>
+  </div>
+
+  <div class="cr-stats" id="cr-stats" aria-live="polite"></div>
+
+  <div class="cr-toolbar">
+    <div class="cr-weeknav">
+      <button class="cr-iconbtn" type="button" data-nav="prev" aria-label="Previous week"></button>
+      <button class="cr-btn" type="button" data-nav="today" id="cr-today">Today</button>
+      <button class="cr-iconbtn" type="button" data-nav="next" aria-label="Next week"></button>
+    </div>
+    <div class="cr-week">
+      <span class="cr-week__label" id="cr-week-label"></span>
+      <span class="cr-week__tag" id="cr-week-tag"></span>
+    </div>
+    <div class="cr-filters">
+      <label class="cr-search">
+        <span class="cr-ic" id="cr-search-ic"></span>
+        <input type="search" id="cr-q" placeholder="Search name or role" aria-label="Search team members" autocomplete="off" />
+      </label>
+      <select class="cr-select" id="cr-dept" aria-label="Filter by department"></select>
+      <select class="cr-select" id="cr-type" aria-label="Filter by employment type"></select>
+      <button class="cr-reset" type="button" id="cr-reset" disabled>Reset</button>
+    </div>
+  </div>
+
+  <div class="cr-legend" aria-label="Legend">
+    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--shift"></span>Scheduled</span>
+    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--off"></span>Day off</span>
+    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--leave"></span>Approved leave</span>
+    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--unfilled"></span>Unfilled shift</span>
+    <span class="cr-legend__item"><span class="cr-swatch cr-swatch--today"></span>Today</span>
+    <span class="cr-legend__count" id="cr-count"></span>
+  </div>
+
+  <div class="cr-grid-card">
+    <div class="cr-grid-wrap" id="cr-grid-wrap">
+      <table class="cr-table" id="cr-table"></table>
+    </div>
+  </div>
+
+  <div class="cr-foot">
+    <span>Times are store local time. Paid hours exclude a 30-minute unpaid break on shifts over 5 hours.</span>
+    <span>Sample data</span>
+  </div>
+
+  <div class="cr-sheet-backdrop" id="cr-sheet" aria-hidden="true">
+    <div class="cr-sheet" role="dialog" aria-modal="true" aria-labelledby="cr-sheet-title">
+      <div class="cr-sheet__grab"></div>
+      <div id="cr-sheet-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     MOCK ROSTER DATA
+     Kept apart from the presentation logic below. To connect a workforce
+     management system later, replace this block (or the RosterSource adapter
+     in the next script) with an API call that returns the same week shape.
+
+     Patterns: index 0 = Monday ... 6 = Sunday, 'HH:MM-HH:MM' (24h) or null = day off.
+     week: 0 = current week, 1 = next week, -1 = last week, 'other' = any other week.
+     ========================================================================== -->
+<script id="cr-roster-mock-data">
+window.ColesRosterMockData = {
+  store: { name: 'Coles Toowoomba Grand Central', tradingHours: '6:00am – 10:00pm' },
+
+  departments: [
+    { id: 'mgmt',      name: 'Store Management',              color: '#3a3a3c', weak: '#ececf1', area: 'Store office' },
+    { id: 'cs',        name: 'Customer Service & Checkouts',  color: '#2563eb', weak: '#e8effd', area: 'Front end' },
+    { id: 'produce',   name: 'Fresh Produce',                 color: '#1f9d55', weak: '#e3f6ea', area: 'Produce floor' },
+    { id: 'bakery',    name: 'Bakery',                        color: '#c27803', weak: '#fff3dd', area: 'In-store bakery' },
+    { id: 'deli',      name: 'Deli',                          color: '#db2777', weak: '#fde7f1', area: 'Deli counter' },
+    { id: 'grocery',   name: 'Grocery',                       color: '#7c3aed', weak: '#efe8fd', area: 'Aisles 1–14' },
+    { id: 'nightfill', name: 'Nightfill',                     color: '#4338ca', weak: '#e7e6fb', area: 'Back dock & aisles' },
+    { id: 'online',    name: 'Online & Click & Collect',      color: '#0891b2', weak: '#e0f4f8', area: 'Online picking & pick-up bay' }
+  ],
+
+  employmentTypes: [
+    { id: 'FT',  name: 'Full-time', short: 'FT' },
+    { id: 'PT',  name: 'Part-time', short: 'PT' },
+    { id: 'CAS', name: 'Casual',    short: 'CAS' }
+  ],
+
+  employees: [
+    { id: 'e01', name: 'Elisa Simmons',     role: 'Store Manager',              department: 'mgmt',      type: 'FT',  manager: true,
+      pattern: ['08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', '08:00-17:00', null, null] },
+    { id: 'e02', name: 'Patrick Anderson',      role: 'Duty Manager',               department: 'mgmt',      type: 'FT',  manager: true,
+      pattern: [null, '13:00-22:00', '13:00-22:00', '13:00-22:00', null, '13:00-22:00', '12:00-21:00'] },
+
+    { id: 'e03', name: 'Anne Ryder',       role: 'Customer Service Manager',   department: 'cs',        type: 'FT',  manager: true,
+      pattern: ['07:00-15:30', '07:00-15:30', '07:00-15:30', '07:00-15:30', '07:00-15:30', null, null] },
+    { id: 'e04', name: 'Todd Lu',      role: 'Checkout Operator',          department: 'cs',        type: 'CAS',
+      pattern: [null, null, null, '16:00-21:00', '16:00-21:00', '09:00-17:00', null] },
+    { id: 'e05', name: 'Nicole Adams',       role: 'Service Desk Operator',      department: 'cs',        type: 'PT',
+      pattern: ['09:00-15:00', null, '09:00-15:00', null, '09:00-15:00', null, '10:00-16:00'] },
+    { id: 'e06', name: 'Joel Riggs',       role: 'Checkout Operator',          department: 'cs',        type: 'CAS',
+      pattern: [null, '17:00-21:00', null, null, null, '07:00-13:00', '09:00-15:00'] },
+    { id: 'e07', name: 'Maya Kumar',           role: 'Self-Serve Host',            department: 'cs',        type: 'PT',
+      pattern: [null, '11:00-19:00', '11:00-19:00', '11:00-19:00', null, '13:00-21:00', null] },
+
+    { id: 'e08', name: 'Mohammed Ashour',       role: 'Fresh Produce Manager',      department: 'produce',   type: 'FT',  manager: true,
+      pattern: ['05:00-13:30', '05:00-13:30', '05:00-13:30', '05:00-13:30', null, null, '06:00-14:30'] },
+    { id: 'e09', name: 'Zsofia Lynn',       role: 'Produce Assistant',          department: 'produce',   type: 'PT',
+      pattern: [null, null, '06:00-12:00', null, '06:00-12:00', '06:00-12:00', '06:00-12:00'] },
+    { id: 'e10', name: 'Frank Fox',         role: 'Produce Assistant',          department: 'produce',   type: 'CAS',
+      pattern: ['14:00-20:00', null, null, null, null, '06:00-14:00', null] },
+
+    { id: 'e11', name: 'Davide Bonchamp',    role: 'Bakery Manager',             department: 'bakery',    type: 'FT',  manager: true,
+      pattern: [null, '05:00-13:30', '05:00-13:30', '05:00-13:30', '05:00-13:30', '05:00-13:30', null] },
+    { id: 'e12', name: 'Selina Pitt',        role: 'Team Member – Bakery',       department: 'bakery',    type: 'FT',  pronouns: 'she/her',
+      pattern: ['04:00-12:00', '04:00-12:00', '04:00-12:00', '04:00-12:00', '04:00-12:00', null, null] },
+    { id: 'e13', name: 'Maria Apathangelou', role: 'Cake Decorator',             department: 'bakery',    type: 'PT',
+      pattern: [null, null, '08:00-16:00', '08:00-16:00', '08:00-16:00', null, '07:00-13:00'] },
+    { id: 'e14', name: 'Kumail Anis',        role: 'Team Member (Casual)',       department: 'bakery',    type: 'CAS', pronouns: 'he/him',
+      pattern: ['12:00-17:00', null, null, null, null, '04:00-10:00', '05:00-11:00'] },
+
+    { id: 'e15', name: 'Miranda Smith',       role: 'Deli Manager',               department: 'deli',      type: 'FT',  manager: true,
+      pattern: ['06:00-14:30', '06:00-14:30', '06:00-14:30', '06:00-14:30', '06:00-14:30', null, null] },
+    { id: 'e16', name: 'Fred Duchamp',        role: 'Deli Assistant',             department: 'deli',      type: 'PT',
+      pattern: [null, null, null, '12:00-20:00', '12:00-20:00', '12:00-20:00', '12:00-20:00'] },
+    { id: 'e17', name: 'Kay Lion',         role: 'Deli Assistant',             department: 'deli',      type: 'CAS',
+      pattern: [null, null, null, null, null, '08:00-14:00', '08:00-14:00'] },
+
+    { id: 'e18', name: 'Thomas Lawrence',        role: 'Grocery Manager',            department: 'grocery',   type: 'FT',  manager: true,
+      pattern: ['07:00-15:30', '07:00-15:30', '07:00-15:30', '07:00-15:30', '07:00-15:30', null, null] },
+    { id: 'e19', name: 'Ruby Gray',         role: 'Grocery Team Member',        department: 'grocery',   type: 'PT',
+      pattern: ['10:00-18:00', '10:00-18:00', null, null, null, '10:00-18:00', null] },
+
+    { id: 'e20', name: 'Marcus Barlow',        role: 'Nightfill Manager',          department: 'nightfill', type: 'FT',  manager: true,
+      pattern: ['22:00-06:30', '22:00-06:30', '22:00-06:30', '22:00-06:30', null, null, '22:00-06:30'] },
+    { id: 'e21', name: 'Edward Hall',       role: 'Nightfill Team Member',      department: 'nightfill', type: 'PT',
+      pattern: ['22:00-05:00', '22:00-05:00', '22:00-05:00', null, null, null, null] },
+    { id: 'e22', name: 'Ron Jacks',         role: 'Nightfill Team Member',      department: 'nightfill', type: 'CAS',
+      pattern: [null, null, null, '23:00-05:00', '23:00-05:00', null, '22:00-04:00'] },
+
+    { id: 'e23', name: 'Kelsey Rupowski',      role: 'Online Manager',             department: 'online',    type: 'FT',  manager: true,
+      pattern: ['06:00-14:30', '06:00-14:30', '06:00-14:30', '06:00-14:30', '06:00-14:30', null, null] },
+    { id: 'e24', name: 'Henry Fitz',         role: 'Personal Shopper',           department: 'online',    type: 'CAS',
+      pattern: [null, null, '15:00-21:00', null, null, '06:00-12:00', '06:00-12:00'] },
+    { id: 'e25', name: 'Fiona Travis',      role: 'Click & Collect Assistant',  department: 'online',    type: 'PT',
+      pattern: [null, '12:00-20:00', '12:00-20:00', '12:00-20:00', null, '12:00-20:00', null] }
+  ],
+
+  // Approved leave, relative to the current week.
+  leave: [
+    { employee: 'e21', week: 0,  days: [0, 1, 2, 3, 4, 5, 6], type: 'Annual leave' },
+    { employee: 'e19', week: 0,  days: [0, 1, 2],             type: 'Annual leave' },
+    { employee: 'e05', week: 0,  days: [4],                   type: 'Personal leave' },
+    { employee: 'e12', week: 1,  days: [0, 1, 2, 3, 4],       type: 'Annual leave' },
+    { employee: 'e16', week: 1,  days: [3, 4, 5, 6],          type: 'Annual leave' },
+    { employee: 'e08', week: -1, days: [0, 1],                type: 'Personal leave' },
+    { employee: 'e02', week: -1, days: [5, 6],                type: 'Annual leave' },
+    { employee: 'e17', week: 'other', days: [5],              type: 'Annual leave' }
+  ],
+
+  // Extra or changed shifts that replace the usual pattern on a given day.
+  shiftChanges: [
+    { employee: 'e14', week: 1, days: [3, 4], time: '04:00-12:00', note: 'Covering Selina Pitt (annual leave)' },
+    { employee: 'e06', week: 0, days: [3],    time: '16:00-21:00', note: 'Extra shift for late-night trading' }
+  ],
+
+  // Shifts with nobody assigned yet.
+  unfilledShifts: [
+    { department: 'nightfill', role: 'Nightfill Team Member', week: 0, days: [0, 1, 2], time: '22:00-05:00', reason: 'Covering annual leave (Edward Hall)' },
+    { department: 'grocery',   role: 'Grocery Team Member',   week: 0, days: [0],       time: '10:00-18:00', reason: 'Covering annual leave (Ruby Gray)' },
+    { department: 'deli',      role: 'Deli Assistant',        week: 0, days: [2],       time: '12:00-20:00', reason: 'Extra cover for Christmas platter orders' },
+    { department: 'cs',        role: 'Checkout Operator',     week: 0, days: [5],       time: '16:00-21:00', reason: 'Saturday evening peak' },
+    { department: 'bakery',    role: 'Baker',                 week: 1, days: [0, 1, 2], time: '04:00-12:00', reason: 'Covering annual leave (Selina Pitt)' },
+    { department: 'deli',      role: 'Deli Assistant',        week: 1, days: [3],       time: '12:00-20:00', reason: 'Covering annual leave (Fred Duchamp)' },
+    { department: 'online',    role: 'Personal Shopper',      week: 1, days: [5],       time: '06:00-12:00', reason: 'High online order volume' },
+    { department: 'grocery',   role: 'Grocery Team Member',   week: -1, days: [6],      time: '09:00-15:00', reason: 'Sunday replenishment' },
+    { department: 'cs',        role: 'Checkout Operator',     week: 'other', days: [5], time: '16:00-21:00', reason: 'Saturday evening peak' }
+  ],
+
+  // Days the store is closed (month-day). No shifts are rostered on these dates.
+  closures: [
+    { monthDay: '12-25', name: 'Christmas Day' }
+  ]
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ========================================================================
+     1. Strings (en-AU). Kept in one place so more languages can be added later.
+     ======================================================================== */
+  const LOCALE = 'en-AU';
+  const STR = {
+    statTeam: 'Team members',
+    statRosteredToday: 'Rostered today',
+    statRosteredOn: 'Rostered {day}',
+    statLeaveToday: 'On leave today',
+    statLeaveOn: 'On leave {day}',
+    statHours: 'Rostered hours',
+    statUnfilled: 'Unfilled shifts',
+    thisWeek: 'This week', nextWeek: 'Next week', lastWeek: 'Last week',
+    weeksAhead: 'In {n} weeks', weeksAgo: '{n} weeks ago',
+    allDepartments: 'All departments', allTypes: 'All employment types',
+    teamMember: 'Team member', hours: 'Hours',
+    off: 'Off', closed: 'Closed',
+    onShift: '{n} on', open: '{n} open',
+    unfilledRow: 'Unfilled shifts', unfilledSub: '{n} open',
+    shifts: '{n} shifts', shift: '1 shift', noShifts: 'No shifts',
+    showing: 'Showing {n} of {total} team members',
+    emptyTitle: 'No team members match', emptyText: 'Try a different name, department or employment type.', emptyReset: 'Reset filters',
+    early: 'Early', day: 'Day', evening: 'Evening', overnight: 'Overnight',
+    scheduled: 'Scheduled', approved: 'Approved', needsCover: 'Needs cover',
+    lblDate: 'Date', lblTime: 'Shift time', lblPaid: 'Paid hours', lblType: 'Shift type', lblDept: 'Department', lblArea: 'Area',
+    lblEmployment: 'Employment', lblLeaveType: 'Leave type', lblPeriod: 'Leave period', lblRole: 'Role needed', lblReason: 'Why it’s open', lblNote: 'Note',
+    finishesNext: 'finishes next day',
+    breakNote: 'incl. 30 min unpaid break', noBreak: 'no unpaid break',
+    weekLabel: 'Week at a glance', weekTotal: '{shifts} · {hours}',
+    close: 'Close'
+  };
+  const fmt = (s, p) => String(s).replace(/\{(\w+)\}/g, (_, k) => (p && p[k] != null) ? p[k] : '');
+
+  /* ========================================================================
+     2. Date and time helpers (local time, Monday-first weeks)
+     ======================================================================== */
+  const pad = (n) => String(n).padStart(2, '0');
+  const toISO = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const fromISO = (s) => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+  const todayISO = () => toISO(new Date());
+  const weeksBetween = (a, b) => Math.round((fromISO(b) - fromISO(a)) / (7 * 864e5));
+
+  const toMin = (t) => { const p = t.split(':').map(Number); return p[0] * 60 + p[1]; };
+  const spanMinutes = (s, e) => { const a = toMin(s), b = toMin(e); return b > a ? b - a : b + 1440 - a; };
+  const breakMinutes = (s, e) => spanMinutes(s, e) > 300 ? 30 : 0;
+  const paidMinutes = (s, e) => spanMinutes(s, e) - breakMinutes(s, e);
+  const isOvernight = (s, e) => toMin(e) <= toMin(s);
+  const fmtHours = (mins) => (Math.round(mins / 6) / 10).toString() + 'h';
+  function shiftBand(s, e) {
+    const a = toMin(s);
+    if (a >= 20 * 60 || isOvernight(s, e)) return 'overnight';
+    if (a < 7 * 60) return 'early';
+    if (a < 12 * 60) return 'day';
+    return 'evening';
+  }
+
+  const DF = {
+    weekday: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }),
+    dayNum: new Intl.DateTimeFormat(LOCALE, { day: 'numeric' }),
+    month: new Intl.DateTimeFormat(LOCALE, { month: 'short' }),
+    short: new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }),
+    full: new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  };
+  const fmtShort = (iso) => DF.short.format(fromISO(iso)).replace(',', '');
+  const fmtFull = (iso) => DF.full.format(fromISO(iso)).replace(',', '');
+  function fmtRange(aISO, bISO) {
+    const a = fromISO(aISO), b = fromISO(bISO);
+    const da = DF.dayNum.format(a), db = DF.dayNum.format(b);
+    const ma = DF.month.format(a), mb = DF.month.format(b);
+    if (a.getFullYear() !== b.getFullYear()) return da + ' ' + ma + ' ' + a.getFullYear() + ' – ' + db + ' ' + mb + ' ' + b.getFullYear();
+    if (ma !== mb) return da + ' ' + ma + ' – ' + db + ' ' + mb + ' ' + b.getFullYear();
+    return da + ' – ' + db + ' ' + mb + ' ' + b.getFullYear();
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const initials = (n) => n.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  function avatarHTML(emp, dept) {
+    return '<div class="cr-avatar" style="background:' + dept.weak + ';color:' + dept.color + '">' + initials(emp.name) + '</div>';
+  }
+
+  /* ========================================================================
+     3. Roster source — the only place that knows where data comes from.
+        getWeek(weekStartISO) resolves to:
+          { weekStart, days[7], closures{iso: name}, store, departments, employmentTypes,
+            employees[], shifts[] }
+        shift: { id, employeeId|null, departmentId, date, start, end,
+                 status: 'scheduled' | 'leave' | 'unfilled', role, area, leaveType, note }
+        Swap MockRosterSource for an API-backed source with the same shape later.
+     ======================================================================== */
+  const MockRosterSource = {
+    getWeek(weekStartISO) {
+      return Promise.resolve(buildMockWeek(window.ColesRosterMockData, weekStartISO));
+    }
+  };
+
+  function buildMockWeek(data, weekStartISO) {
+    const offset = weeksBetween(toISO(mondayOf(new Date())), weekStartISO);
+    const wk = (offset >= -1 && offset <= 1) ? offset : 'other';
+    const inWeek = (entry) => entry.week === wk;
+    const days = Array.from({ length: 7 }, (_, i) => toISO(addDays(fromISO(weekStartISO), i)));
+    const closures = {};
+    days.forEach((iso) => {
+      const c = (data.closures || []).find((x) => iso.slice(5) === x.monthDay);
+      if (c) closures[iso] = c.name;
+    });
+    const deptById = Object.fromEntries(data.departments.map((d) => [d.id, d]));
+    const shifts = [];
+
+    data.employees.forEach((emp) => {
+      days.forEach((iso, i) => {
+        if (closures[iso]) return;
+        const leave = data.leave.find((l) => l.employee === emp.id && inWeek(l) && l.days.includes(i));
+        if (leave) {
+          const first = days[Math.min.apply(null, leave.days)], last = days[Math.max.apply(null, leave.days)];
+          shifts.push({ id: emp.id + '-' + iso, employeeId: emp.id, departmentId: emp.department, date: iso,
+            status: 'leave', leaveType: leave.type, leaveFrom: first, leaveTo: last, role: emp.role });
+          return;
+        }
+        const change = (data.shiftChanges || []).find((c) => c.employee === emp.id && inWeek(c) && c.days.includes(i));
+        const time = change ? change.time : emp.pattern[i];
+        if (!time) return;
+        const t = time.split('-');
+        shifts.push({ id: emp.id + '-' + iso, employeeId: emp.id, departmentId: emp.department, date: iso,
+          start: t[0], end: t[1], status: 'scheduled', role: emp.role,
+          area: deptById[emp.department].area, note: change ? change.note : '' });
+      });
+    });
+
+    (data.unfilledShifts || []).filter(inWeek).forEach((u, n) => {
+      u.days.forEach((i) => {
+        const iso = days[i];
+        if (closures[iso]) return;
+        const t = u.time.split('-');
+        shifts.push({ id: 'open-' + n + '-' + iso, employeeId: null, departmentId: u.department, date: iso,
+          start: t[0], end: t[1], status: 'unfilled', role: u.role, area: deptById[u.department].area, note: u.reason });
+      });
+    });
+
+    return {
+      weekStart: weekStartISO, days, closures, store: data.store,
+      departments: data.departments, employmentTypes: data.employmentTypes,
+      employees: data.employees, shifts
+    };
+  }
+
+  const source = MockRosterSource;
+
+  /* ========================================================================
+     4. State
+     ======================================================================== */
+  const state = {
+    weekStart: toISO(mondayOf(new Date())),
+    query: '', dept: 'all', type: 'all',
+    collapsed: new Set(),
+    week: null,
+    index: null,
+    request: 0
+  };
+
+  function indexWeek(week) {
+    const byCell = new Map(), byDeptDay = new Map(), byId = new Map();
+    week.shifts.forEach((s) => {
+      byId.set(s.id, s);
+      if (s.employeeId) {
+        const k = s.employeeId + '|' + s.date;
+        if (!byCell.has(k)) byCell.set(k, []);
+        byCell.get(k).push(s);
+      }
+    });
+    return {
+      byCell, byId,
+      emp: Object.fromEntries(week.employees.map((e) => [e.id, e])),
+      dept: Object.fromEntries(week.departments.map((d) => [d.id, d])),
+      type: Object.fromEntries(week.employmentTypes.map((t) => [t.id, t]))
+    };
+  }
+
+  /* ========================================================================
+     5. Selectors (filters → what's visible)
+     ======================================================================== */
+  const q = () => state.query.trim().toLowerCase();
+  function visibleEmployees() {
+    const query = q();
+    return state.week.employees.filter((e) =>
+      (state.dept === 'all' || e.department === state.dept) &&
+      (state.type === 'all' || e.type === state.type) &&
+      (!query || e.name.toLowerCase().includes(query) || e.role.toLowerCase().includes(query)));
+  }
+  function visibleUnfilled() {
+    const query = q();
+    return state.week.shifts.filter((s) => s.status === 'unfilled' &&
+      (state.dept === 'all' || s.departmentId === state.dept) &&
+      (!query || s.role.toLowerCase().includes(query)));
+  }
+  const cell = (empId, iso) => state.index.byCell.get(empId + '|' + iso) || [];
+  function focusDay() {
+    const t = todayISO();
+    return state.week.days.includes(t) ? t : state.week.days[0];
+  }
+  function empWeek(empId) {
+    let mins = 0, count = 0;
+    state.week.days.forEach((iso) => cell(empId, iso).forEach((s) => {
+      if (s.status === 'scheduled') { mins += paidMinutes(s.start, s.end); count++; }
+    }));
+    return { mins, count };
+  }
+  const filtersActive = () => !!(state.query.trim() || state.dept !== 'all' || state.type !== 'all');
+
+  /* ========================================================================
+     6. Rendering
+     ======================================================================== */
+  const root = document.getElementById('cr-roster');
+  const $ = (id) => document.getElementById(id);
+  const svg = (d) => '<span class="cr-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg></span>';
+  const ICON = {
+    team: svg('<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.3a3 3 0 0 1 0 5.4M18 14.4c1.6.7 2.6 2.4 3 4.6"/>'),
+    today: svg('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="m8.5 14.5 2.3 2.3 4.7-4.6"/>'),
+    leave: svg('<path d="M12 3v2M5.6 5.6l1.4 1.4M3 12h2M17 7l1.4-1.4M19 12h2"/><path d="M7.5 15a4.5 4.5 0 1 1 9 0"/><path d="M3 19h18"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    alert: svg('<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4.5M12 17.2v.3"/>'),
+    left: svg('<path d="m15 6-6 6 6 6"/>'),
+    right: svg('<path d="m9 6 6 6-6 6"/>'),
+    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
+    chev: svg('<path d="m6 9 6 6 6-6"/>'),
+    moon: svg('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+    x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    cal: svg('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/>'),
+    pay: svg('<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/>'),
+    sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+    store: svg('<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5h16v1a3 3 0 0 1-5.3 1.9A3 3 0 0 1 12 13.5a3 3 0 0 1-2.7-1.1A3 3 0 0 1 4 10.5v-1z"/><path d="M5.5 13v7h13v-7"/>'),
+    pin: svg('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>'),
+    badge: svg('<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M8 17c.6-1.8 2.1-2.8 4-2.8s3.4 1 4 2.8"/>'),
+    note: svg('<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8.5 9h7M8.5 12.5h5"/>'),
+    role: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>')
+  };
+
+  function renderStatic() {
+    root.querySelector('[data-nav="prev"]').innerHTML = ICON.left;
+    root.querySelector('[data-nav="next"]').innerHTML = ICON.right;
+    $('cr-search-ic').outerHTML = ICON.search.replace('class="cr-ic"', 'class="cr-ic" id="cr-search-ic"');
+    $('cr-store').textContent = state.week.store.name + ' · Trading ' + state.week.store.tradingHours;
+    $('cr-dept').innerHTML = '<option value="all">' + esc(STR.allDepartments) + '</option>' +
+      state.week.departments.map((d) => '<option value="' + d.id + '">' + esc(d.name) + '</option>').join('');
+    $('cr-type').innerHTML = '<option value="all">' + esc(STR.allTypes) + '</option>' +
+      state.week.employmentTypes.map((t) => '<option value="' + t.id + '">' + esc(t.name) + '</option>').join('');
+  }
+
+  function renderToolbar() {
+    const w = state.week;
+    $('cr-week-label').textContent = fmtRange(w.days[0], w.days[6]);
+    const off = weeksBetween(toISO(mondayOf(new Date())), w.weekStart);
+    $('cr-week-tag').textContent = off === 0 ? STR.thisWeek : off === 1 ? STR.nextWeek : off === -1 ? STR.lastWeek
+      : off > 1 ? fmt(STR.weeksAhead, { n: off }) : fmt(STR.weeksAgo, { n: -off });
+    $('cr-today').disabled = off === 0;
+    $('cr-reset').disabled = !filtersActive();
+    $('cr-dept').classList.toggle('is-set', state.dept !== 'all');
+    $('cr-type').classList.toggle('is-set', state.type !== 'all');
+  }
+
+  function renderStats() {
+    const emps = visibleEmployees();
+    const day = focusDay();
+    const isToday = day === todayISO();
+    let rostered = 0, onLeave = 0, mins = 0;
+    emps.forEach((e) => {
+      const c = cell(e.id, day);
+      if (c.some((s) => s.status === 'scheduled')) rostered++;
+      if (c.some((s) => s.status === 'leave')) onLeave++;
+      mins += empWeek(e.id).mins;
+    });
+    const unfilled = visibleUnfilled().length;
+    const dayLabel = fmtShort(day);
+    const stat = (icon, value, label, cls) =>
+      '<div class="cr-stat' + (cls ? ' ' + cls : '') + '"><div class="cr-stat__icon">' + icon + '</div>' +
+      '<div class="cr-stat__body"><div class="cr-stat__value">' + esc(value) + '</div><div class="cr-stat__label" title="' + esc(label) + '">' + esc(label) + '</div></div></div>';
+    $('cr-stats').innerHTML =
+      stat(ICON.team, emps.length, STR.statTeam) +
+      stat(ICON.today, rostered, isToday ? STR.statRosteredToday : fmt(STR.statRosteredOn, { day: dayLabel })) +
+      stat(ICON.leave, onLeave, isToday ? STR.statLeaveToday : fmt(STR.statLeaveOn, { day: dayLabel })) +
+      stat(ICON.clock, fmtHours(mins), STR.statHours) +
+      stat(unfilled ? ICON.alert : ICON.today, unfilled, STR.statUnfilled, unfilled ? 'is-alert' : 'is-ok');
+  }
+
+  function shiftChip(s, dept) {
+    const dc = 'style="--dc:' + dept.color + '"';
+    if (s.status === 'leave') {
+      return '<button type="button" class="cr-shift cr-shift--leave" data-shift="' + s.id + '">' +
+        '<div class="cr-shift__time">' + esc(s.leaveType) + '</div><div class="cr-shift__meta">' + esc(STR.approved) + '</div></button>';
+    }
+    const night = shiftBand(s.start, s.end) === 'overnight' ? ICON.moon : '';
+    const cls = s.status === 'unfilled' ? ' cr-shift--unfilled' : '';
+    const meta = s.status === 'unfilled' ? s.role : fmtHours(paidMinutes(s.start, s.end)) + ' · ' + STR[shiftBand(s.start, s.end)];
+    return '<button type="button" class="cr-shift' + cls + '" ' + dc + ' data-shift="' + s.id + '" aria-label="' +
+      esc((s.status === 'unfilled' ? STR.unfilledRow + ': ' : '') + fmtShort(s.date) + ' ' + s.start + ' to ' + s.end) + '">' +
+      '<div class="cr-shift__time">' + night + esc(s.start) + '–' + esc(s.end) + '</div>' +
+      '<div class="cr-shift__meta">' + esc(meta) + '</div></button>';
+  }
+
+  function dayClasses(iso) {
+    const c = [];
+    if (iso === todayISO()) c.push('is-today');
+    if (state.week.closures[iso]) c.push('is-closed');
+    return c.length ? ' class="' + c.join(' ') + '"' : '';
+  }
+
+  function renderGrid() {
+    const w = state.week, idx = state.index;
+    const emps = visibleEmployees();
+    const unfilled = visibleUnfilled();
+    const today = todayISO();
+
+    let html = '<colgroup><col class="cr-col-emp">' + w.days.map(() => '<col>').join('') + '<col class="cr-col-hrs"></colgroup>';
+    html += '<thead><tr><th><span class="cr-corner">' + esc(STR.teamMember) + '</span></th>' +
+      w.days.map((iso) => {
+        const d = fromISO(iso), closed = w.closures[iso];
+        return '<th' + dayClasses(iso).replace('is-closed', '') + ' scope="col"' + (iso === today ? ' aria-current="date"' : '') + '><div class="cr-dayhead">' +
+          '<span class="cr-dayhead__name">' + esc(DF.weekday.format(d)) + '</span>' +
+          '<span class="cr-dayhead__date">' + esc(DF.dayNum.format(d)) + '</span>' +
+          (closed ? '<span class="cr-dayhead__note">' + esc(STR.closed + ' · ' + closed) + '</span>' : '') +
+          '</div></th>';
+      }).join('') +
+      '<th scope="col"><span class="cr-corner">' + esc(STR.hours) + '</span></th></tr></thead><tbody>';
+
+    let rows = 0;
+    w.departments.forEach((dept) => {
+      if (state.dept !== 'all' && state.dept !== dept.id) return;
+      const dEmps = emps.filter((e) => e.department === dept.id);
+      const dOpen = unfilled.filter((s) => s.departmentId === dept.id);
+      if (!dEmps.length && !dOpen.length) return;
+      const collapsed = state.collapsed.has(dept.id);
+      let deptMins = 0;
+      dEmps.forEach((e) => { deptMins += empWeek(e.id).mins; });
+
+      html += '<tr class="cr-dept' + (collapsed ? ' is-collapsed' : '') + '"><td>' +
+        '<button type="button" class="cr-dept__btn" data-dept-toggle="' + dept.id + '" aria-expanded="' + !collapsed + '">' +
+        '<span class="cr-dept__chev">' + ICON.chev + '</span><span class="cr-dot" style="background:' + dept.color + '"></span>' +
+        '<span class="cr-dept__name" title="' + esc(dept.name) + '">' + esc(dept.name) + '</span><span class="cr-dept__count">' + dEmps.length + '</span></button></td>' +
+        w.days.map((iso) => {
+          if (w.closures[iso]) return '<td' + dayClasses(iso) + '><span class="cr-cov">' + esc(STR.closed) + '</span></td>';
+          const on = dEmps.filter((e) => cell(e.id, iso).some((s) => s.status === 'scheduled')).length;
+          const gaps = dOpen.filter((s) => s.date === iso).length;
+          return '<td' + dayClasses(iso) + '><span class="cr-cov"><b>' + on + '</b> on</span>' +
+            (gaps ? '<span class="cr-cov__gap">' + esc(fmt(STR.open, { n: gaps })) + '</span>' : '') + '</td>';
+        }).join('') +
+        '<td><span class="cr-hrs">' + fmtHours(deptMins) + '</span></td></tr>';
+
+      if (collapsed) return;
+
+      dEmps.forEach((e) => {
+        rows++;
+        const tot = empWeek(e.id);
+        const type = idx.type[e.type];
+        html += '<tr><td><div class="cr-emp">' +
+          avatarHTML(e, dept) +
+          '<div class="cr-emp__body"><div class="cr-emp__name"><span>' + esc(e.name) + '</span><span class="cr-type" title="' + esc(type.name) + '">' + esc(type.short) + '</span></div>' +
+          '<div class="cr-emp__role">' + esc(e.role) + '</div></div></div></td>' +
+          w.days.map((iso) => {
+            if (w.closures[iso]) return '<td' + dayClasses(iso) + '><span class="cr-closed">—</span></td>';
+            const c = cell(e.id, iso);
+            return '<td' + dayClasses(iso) + '>' + (c.length ? c.map((s) => shiftChip(s, dept)).join('') : '<span class="cr-off">' + esc(STR.off) + '</span>') + '</td>';
+          }).join('') +
+          '<td><div class="cr-hrs">' + fmtHours(tot.mins) + '</div><div class="cr-hrs__sub">' +
+          esc(tot.count === 0 ? STR.noShifts : tot.count === 1 ? STR.shift : fmt(STR.shifts, { n: tot.count })) + '</div></td></tr>';
+      });
+
+      if (dOpen.length) {
+        html += '<tr><td><div class="cr-emp cr-emp--open"><div class="cr-avatar cr-avatar--open">!</div>' +
+          '<div class="cr-emp__body"><div class="cr-emp__name"><span>' + esc(STR.unfilledRow) + '</span></div>' +
+          '<div class="cr-emp__role">' + esc(fmt(STR.unfilledSub, { n: dOpen.length })) + '</div></div></div></td>' +
+          w.days.map((iso) => {
+            const c = dOpen.filter((s) => s.date === iso);
+            return '<td' + dayClasses(iso) + '>' + c.map((s) => shiftChip(s, dept)).join('') + '</td>';
+          }).join('') +
+          '<td><div class="cr-hrs__sub">' + esc(fmtHours(dOpen.reduce((m, s) => m + paidMinutes(s.start, s.end), 0))) + '</div></td></tr>';
+      }
+    });
+
+    if (!rows && !unfilled.length) {
+      html += '<tr><td colspan="9" class="cr-empty"><b>' + esc(STR.emptyTitle) + '</b>' + esc(STR.emptyText) +
+        '<br><button type="button" data-action="reset">' + esc(STR.emptyReset) + '</button></td></tr>';
+    }
+    html += '</tbody>';
+    $('cr-table').innerHTML = html;
+    $('cr-count').textContent = fmt(STR.showing, { n: emps.length, total: w.employees.length });
+  }
+
+  function render() {
+    renderToolbar();
+    renderStats();
+    renderGrid();
+  }
+
+  /* ========================================================================
+     7. Shift details sheet
+     ======================================================================== */
+  const sheet = $('cr-sheet');
+  let lastFocus = null;
+
+  const row = (icon, label, value) =>
+    '<div class="cr-row"><div class="cr-row__icon">' + icon + '</div><div><div class="cr-row__label">' + esc(label) + '</div><div class="cr-row__value">' + value + '</div></div></div>';
+
+  function weekStrip(emp, selectedISO) {
+    const dept = state.index.dept[emp.department];
+    const tot = empWeek(emp.id);
+    return '<div class="cr-rows"><div class="cr-section-label">' + esc(STR.weekLabel) + ' · <span style="text-transform:none">' +
+      esc(fmt(STR.weekTotal, { shifts: tot.count === 1 ? STR.shift : fmt(STR.shifts, { n: tot.count }), hours: fmtHours(tot.mins) })) + '</span></div>' +
+      '<div class="cr-week-strip" style="--dc:' + dept.color + ';--dc-weak:' + dept.weak + '">' +
+      state.week.days.map((iso) => {
+        const c = cell(emp.id, iso)[0];
+        const cls = c ? (c.status === 'leave' ? ' is-leave' : ' is-shift') : '';
+        const label = c ? (c.status === 'leave' ? 'Leave' : c.start) : (state.week.closures[iso] ? '—' : STR.off);
+        return '<div><div class="cr-week-strip__day">' + esc(DF.weekday.format(fromISO(iso))) + '</div>' +
+          '<div class="cr-week-strip__bar' + cls + (iso === selectedISO ? ' is-sel' : '') + '">' + esc(label) + '</div></div>';
+      }).join('') + '</div></div>';
+  }
+
+  function openShift(id) {
+    const s = state.index.byId.get(id);
+    if (!s) return;
+    const dept = state.index.dept[s.departmentId];
+    const emp = s.employeeId ? state.index.emp[s.employeeId] : null;
+    let head, pills, rows;
+
+    if (s.status === 'unfilled') {
+      head = '<div class="cr-avatar cr-avatar--open">!</div><div><div class="cr-sheet__title" id="cr-sheet-title">' + esc(STR.unfilledRow.replace(/s$/, '')) + '</div>' +
+        '<div class="cr-sheet__sub">' + esc(s.role) + ' · ' + esc(dept.name) + '</div></div>';
+      pills = '<span class="cr-pill cr-pill--red">' + esc(STR.needsCover) + '</span><span class="cr-pill cr-pill--grey">' + esc(STR[shiftBand(s.start, s.end)]) + '</span>';
+    } else {
+      head = avatarHTML(emp, dept) + '<div>' +
+        '<div class="cr-sheet__title" id="cr-sheet-title">' + esc(emp.name) + (emp.pronouns ? '<span class="cr-pronouns">' + esc(emp.pronouns) + '</span>' : '') + '</div>' +
+        '<div class="cr-sheet__sub">' + esc(emp.role) + ' · ' + esc(dept.name) + '</div></div>';
+      pills = s.status === 'leave'
+        ? '<span class="cr-pill cr-pill--amber">' + esc(s.leaveType) + '</span><span class="cr-pill cr-pill--green">' + esc(STR.approved) + '</span>'
+        : '<span class="cr-pill cr-pill--green">' + esc(STR.scheduled) + '</span><span class="cr-pill cr-pill--grey">' + esc(STR[shiftBand(s.start, s.end)]) + '</span>';
+    }
+
+    if (s.status === 'leave') {
+      rows = row(ICON.leave, STR.lblLeaveType, esc(s.leaveType)) +
+        row(ICON.cal, STR.lblPeriod, esc(s.leaveFrom === s.leaveTo ? fmtFull(s.leaveFrom) : fmtShort(s.leaveFrom) + ' – ' + fmtShort(s.leaveTo))) +
+        row(ICON.badge, STR.lblEmployment, esc(state.index.type[emp.type].name));
+    } else {
+      const brk = breakMinutes(s.start, s.end);
+      rows = row(ICON.cal, STR.lblDate, esc(fmtFull(s.date))) +
+        row(isOvernight(s.start, s.end) ? ICON.moon : ICON.clock, STR.lblTime, esc(s.start + ' – ' + s.end) +
+          (isOvernight(s.start, s.end) ? ' <small>(' + esc(STR.finishesNext) + ')</small>' : '')) +
+        row(ICON.pay, STR.lblPaid, esc(fmtHours(paidMinutes(s.start, s.end))) + ' <small>(' + esc(brk ? STR.breakNote : STR.noBreak) + ')</small>') +
+        (s.status === 'unfilled' ? row(ICON.role, STR.lblRole, esc(s.role)) : row(ICON.badge, STR.lblEmployment, esc(state.index.type[emp.type].name))) +
+        row(ICON.pin, STR.lblArea, esc(s.area)) +
+        (s.note ? row(ICON.note, s.status === 'unfilled' ? STR.lblReason : STR.lblNote, esc(s.note)) : '');
+    }
+
+    $('cr-sheet-content').innerHTML =
+      '<div class="cr-sheet__head">' + head + '<button type="button" class="cr-sheet__close" data-action="close" aria-label="' + esc(STR.close) + '">' + ICON.x + '</button></div>' +
+      '<div class="cr-sheet__body"><div class="cr-sheet__pills">' + pills + '</div>' +
+      '<div class="cr-rows">' + rows + '</div>' + (emp ? weekStrip(emp, s.date) : '') + '</div>';
+
+    lastFocus = document.activeElement;
+    sheet.classList.add('is-open');
+    sheet.setAttribute('aria-hidden', 'false');
+    const closeBtn = sheet.querySelector('.cr-sheet__close');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+
+  function closeSheet() {
+    if (!sheet.classList.contains('is-open')) return;
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden', 'true');
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  /* ========================================================================
+     8. Loading and events
+     ======================================================================== */
+  function loadWeek(weekStartISO) {
+    const req = ++state.request;
+    state.weekStart = weekStartISO;
+    return source.getWeek(weekStartISO).then((week) => {
+      if (req !== state.request) return;
+      state.week = week;
+      state.index = indexWeek(week);
+      render();
+    });
+  }
+
+  function resetFilters() {
+    state.query = ''; state.dept = 'all'; state.type = 'all';
+    $('cr-q').value = ''; $('cr-dept').value = 'all'; $('cr-type').value = 'all';
+    render();
+  }
+
+  root.addEventListener('click', (e) => {
+    const nav = e.target.closest('[data-nav]');
+    if (nav) {
+      const dir = nav.dataset.nav;
+      const next = dir === 'today' ? toISO(mondayOf(new Date())) : toISO(addDays(fromISO(state.weekStart), dir === 'next' ? 7 : -7));
+      loadWeek(next);
+      return;
+    }
+    const shift = e.target.closest('[data-shift]');
+    if (shift) { openShift(shift.dataset.shift); return; }
+    const toggle = e.target.closest('[data-dept-toggle]');
+    if (toggle) {
+      const id = toggle.dataset.deptToggle;
+      state.collapsed.has(id) ? state.collapsed.delete(id) : state.collapsed.add(id);
+      renderGrid();
+      return;
+    }
+    const action = e.target.closest('[data-action]');
+    if (action && action.dataset.action === 'reset') { resetFilters(); return; }
+    if (action && action.dataset.action === 'close') { closeSheet(); return; }
+    if (e.target === sheet) closeSheet();
+  });
+
+  $('cr-q').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+  $('cr-dept').addEventListener('change', (e) => { state.dept = e.target.value; render(); });
+  $('cr-type').addEventListener('change', (e) => { state.type = e.target.value; render(); });
+  $('cr-reset').addEventListener('click', resetFilters);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+  // Init
+  loadWeek(state.weekStart).then(() => {
+    renderStatic();
+    render();
+  });
+})();
+</script>
+
+</body>
+</html>
