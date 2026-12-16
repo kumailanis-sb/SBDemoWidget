@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="widget-name" content="Coles Store Performance" />
+<meta name="widget-description" content="Store Manager view of store performance at Coles Toowoomba Grand Central: KPIs against target, what needs attention, sales, departments, operational execution, workforce and regional benchmarks. Iteration 1, illustrative demonstration data." />
+<title>Coles Store Performance</title>
+<style>
+  /* ==========================================================================
+     Coles Store Performance — Iteration 1
+     Theme: Tasks app look (iOS-style light) with Coles red accent.
+     Tokens match shiftswapper.html, shiftswapapproval.html and storeroster.html.
+     Styles are scoped under .sp-perf. Layout responds to the widget's own width
+     (the body is the size container), not the device screen:
+       < 480px mobile · 480–767 large mobile · 768–1023 tablet · >= 1024 desktop
+     Each query sits 17px below its breakpoint so that a frame of exactly 768px or
+     1024px keeps its layout when a desktop browser shows a classic scrollbar
+     (768 − 15px scrollbar = 753px of content). Phones use overlay scrollbars.
+     ========================================================================== */
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body { container-type: inline-size; container-name: sp; }
+
+  .sp-perf {
+    color-scheme: only light;
+    --accent: #E01A22;
+    --accent-weak: #fde8e9;
+    --accent-ink: #B0141A;
+    --bg: #f2f2f6;
+    --card: #ffffff;
+    --text: #1c1c1e;
+    --text2: #6c6c70;
+    --text3: #a1a1a6;
+    --sep: #e6e6eb;
+    --red: #e5484d;
+    --red-weak: #fdecec;
+    --red-ink: #b42318;
+    --green: #1f9d55;
+    --green-weak: #e3f6ea;
+    --green-ink: #12643a;
+    --amber: #c27803;
+    --amber-weak: #fff3dd;
+    --amber-ink: #8a4b00;
+    --radius: 18px;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    max-width: 1440px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: 22px;
+    padding: 12px 16px 16px;
+    font-family: var(--font);
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    overflow-wrap: break-word;
+  }
+  .sp-perf *, .sp-perf *::before, .sp-perf *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  /* :where() keeps resets at low specificity so component classes win. */
+  .sp-perf :where(button) { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+  .sp-perf :where(h1, h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+  .sp-perf :where(ul, ol) { list-style: none; }
+  .sp-perf :where(a) { color: inherit; }
+  .sp-perf :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .sp-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sp-ic { display: inline-flex; width: 16px; height: 16px; flex: none; }
+  .sp-ic svg { width: 100%; height: 100%; }
+  .sp-num { font-variant-numeric: tabular-nums; }
+
+  /* ---------- header ---------- */
+  .sp-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 4px 2px 12px; }
+  .sp-hdr__main { min-width: 0; }
+  .sp-greet { font-size: 22px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
+  .sp-summary { margin-top: 5px; max-width: 860px; font-size: 15px; line-height: 1.45; color: #3a3a3c; }
+  .sp-summary b { font-weight: 700; color: var(--text); }
+  .sp-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; color: var(--text2); }
+  .sp-meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .sp-meta .sp-ic { width: 14px; height: 14px; color: var(--text3); }
+  .sp-hdr__tags { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+  .sp-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text2); background: #fff; border: 1px solid var(--sep); border-radius: 12px; padding: 4px 9px; white-space: nowrap; }
+  .sp-tag--role::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .sp-tag--demo { background: var(--amber-weak); border-color: transparent; color: var(--amber-ink); }
+
+  /* ---------- reporting period ---------- */
+  .sp-periodbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
+  .sp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; background: #e4e4ea; border-radius: 12px; padding: 3px; min-width: 0; }
+  .sp-seg__btn { min-height: 38px; padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 600; white-space: nowrap; text-align: center; transition: background .15s, box-shadow .15s; }
+  .sp-seg__btn:hover { background: rgba(255, 255, 255, .55); }
+  .sp-seg__btn[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .sp-period-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; color: var(--text2); }
+  .sp-period-info b { font-size: 14px; color: var(--text); font-weight: 700; }
+
+  /* ---------- KPI grid ---------- */
+  .sp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .sp-kpi { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 44px; padding: 12px 14px; text-align: left; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); border: 2px solid transparent; transition: box-shadow .15s, border-color .15s; }
+  .sp-kpi:hover { box-shadow: 0 2px 10px rgba(16, 24, 40, .09); }
+  .sp-kpi[aria-expanded="true"] { border-color: var(--text); }
+  .sp-kpi__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+  .sp-kpi__label { font-size: 13px; font-weight: 650; color: var(--text2); line-height: 1.25; }
+  .sp-kpi__value { font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .sp-kpi__target { font-size: 12.5px; color: var(--text2); }
+  .sp-kpi__lines { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+  .sp-kpi__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+  .sp-spark { display: block; width: 72px; height: 26px; flex: none; }
+
+  .sp-status { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+  .sp-status .sp-ic { width: 12px; height: 12px; }
+  .sp-status--above { background: var(--green-weak); color: var(--green-ink); }
+  .sp-status--on { background: #ececf1; color: #3a3a3c; }
+  .sp-status--below { background: var(--amber-weak); color: var(--amber-ink); }
+  .sp-status--critical { background: var(--red-weak); color: var(--red-ink); }
+  .sp-delta { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; }
+  .sp-delta .sp-ic { width: 12px; height: 12px; }
+  .sp-delta.is-good { color: var(--green-ink); }
+  .sp-delta.is-bad { color: var(--red-ink); }
+  .sp-delta.is-flat { color: var(--text2); }
+  .sp-muted { color: var(--text2); font-weight: 500; }
+
+  /* KPI detail */
+  .sp-kpidetail { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px 16px; margin: -2px 0 12px; }
+  .sp-kpidetail__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sp-kpidetail__title { flex: 1; font-size: 17px; font-weight: 750; }
+  .sp-kpidetail__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+  .sp-kpidetail__text { font-size: 14px; line-height: 1.45; color: #3a3a3c; margin-top: 10px; }
+  .sp-close { width: 44px; height: 44px; margin: -10px -10px -10px 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text2); flex: none; }
+  .sp-close span { width: 30px; height: 30px; border-radius: 50%; background: #e4e4ea; display: flex; align-items: center; justify-content: center; }
+  .sp-close .sp-ic { width: 15px; height: 15px; }
+
+  .sp-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sp-fig { background: var(--bg); border-radius: 12px; padding: 9px 11px; min-width: 0; }
+  .sp-fig__label { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .sp-fig__value { font-size: 17px; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .sp-fig__sub { font-size: 12px; margin-top: 1px; }
+
+  /* ---------- sections ---------- */
+  .sp-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; min-width: 0; }
+  .sp-section__head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 10px 16px; text-align: left; border-radius: var(--radius); }
+  .sp-section__title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 17px; font-weight: 750; }
+  .sp-section__sub { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .sp-section__badge { flex: none; }
+  .sp-chev { width: 18px; height: 18px; color: var(--text3); transition: transform .2s; flex: none; }
+  .sp-section.is-collapsed .sp-chev { transform: rotate(-90deg); }
+  .sp-section__body { padding: 0 16px 16px; }
+  .sp-section.is-collapsed .sp-section__body { display: none; }
+  .sp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .sp-pair > .sp-section { margin-bottom: 12px; }
+
+  /* ---------- requires your attention ---------- */
+  .sp-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .sp-insight { border: 1px solid var(--sep); border-radius: 14px; background: #fff; min-width: 0; }
+  .sp-insight.is-open { border-color: #c7c7cc; }
+  .sp-insight__btn { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 12px 14px; text-align: left; border-radius: 14px; }
+  .sp-insight__btn:hover { background: #fafafc; }
+  .sp-insight__icon { width: 34px; height: 34px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .sp-insight__icon .sp-ic { width: 18px; height: 18px; }
+  .sp-prio--high .sp-insight__icon { background: var(--red); color: #fff; }
+  .sp-prio--medium .sp-insight__icon { background: var(--amber-weak); color: var(--amber); }
+  .sp-prio--low .sp-insight__icon { background: #ececf1; color: var(--text2); }
+  .sp-insight__body { flex: 1; min-width: 0; }
+  .sp-insight__title { font-size: 15px; font-weight: 650; line-height: 1.3; }
+  .sp-insight__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; font-size: 12.5px; color: var(--text2); }
+  .sp-pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+  .sp-pill--high { background: var(--red-weak); color: var(--red-ink); }
+  .sp-pill--medium { background: var(--amber-weak); color: var(--amber-ink); }
+  .sp-pill--low { background: #ececf1; color: var(--text2); }
+  .sp-insight__chev { width: 16px; height: 16px; color: var(--text3); margin-top: 9px; transition: transform .2s; }
+  .sp-insight.is-open .sp-insight__chev { transform: rotate(180deg); }
+  .sp-insight__detail { padding: 0 14px 14px 60px; font-size: 14px; line-height: 1.45; color: #3a3a3c; }
+  .sp-insight__detail .sp-figs { margin: 10px 0 12px; }
+  .sp-more { display: flex; justify-content: center; margin-top: 10px; }
+  .sp-allclear { display: flex; align-items: center; gap: 12px; padding: 4px 0; font-size: 15px; color: var(--text2); }
+  .sp-allclear .sp-insight__icon { background: var(--green-weak); color: var(--green); }
+
+  .sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 650; white-space: nowrap; background: var(--accent-weak); color: var(--accent-ink); text-decoration: none; transition: background .15s; }
+  .sp-btn:hover { background: #fbd5d7; }
+  .sp-btn .sp-ic { width: 16px; height: 16px; }
+  .sp-btn--ghost { background: #f0f0f4; color: var(--text); }
+  .sp-btn--ghost:hover { background: #e6e6ec; }
+  .sp-btn.is-placeholder { background: #f0f0f4; color: var(--text2); }
+  .sp-hint { display: block; width: 100%; font-size: 12.5px; color: var(--text2); margin-top: 2px; }
+
+  /* ---------- sales ---------- */
+  .sp-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .sp-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .sp-chart { border: 1px solid var(--sep); border-radius: 14px; padding: 12px 12px 6px; min-width: 0; }
+  .sp-chart__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; }
+  .sp-chart__title { font-size: 14px; font-weight: 700; }
+  .sp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text2); }
+  .sp-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sp-key { width: 12px; height: 10px; border-radius: 3px; flex: none; }
+  .sp-key--actual { background: var(--accent); }
+  .sp-key--target { height: 0; border-top: 2px dashed var(--text); border-radius: 0; }
+  .sp-key--prev { height: 3px; background: #a1a1a6; border-radius: 2px; }
+  .sp-key--future { background: #fff; border: 1.5px dashed #c7c7cc; }
+  .sp-plot { position: relative; touch-action: pan-y; outline: none; border-radius: 10px; }
+  .sp-plot:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+  .sp-plot svg { display: block; width: 100%; overflow: visible; }
+  .sp-plot text { font-family: var(--font); }
+  .sp-hit { cursor: pointer; }
+  .sp-tip { position: absolute; top: 0; left: 0; z-index: 5; pointer-events: none; min-width: 168px; max-width: 220px; padding: 8px 10px; border-radius: 10px; background: rgba(28, 28, 30, .95); color: #fff; font-size: 12.5px; line-height: 1.4; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; transition: opacity .12s; }
+  .sp-tip.is-on { opacity: 1; }
+  .sp-tip b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .sp-tip__row { display: flex; justify-content: space-between; gap: 12px; }
+  .sp-tip__row span:last-child { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .sp-chart__hint { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
+
+  /* ---------- departments ---------- */
+  .sp-dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .sp-dtable th { padding: 8px 10px; font-size: 11.5px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; text-align: left; border-bottom: 1px solid var(--sep); white-space: nowrap; }
+  .sp-dtable td { padding: 10px; border-bottom: 1px solid var(--sep); vertical-align: middle; }
+  .sp-dtable tr.sp-drow { cursor: pointer; }
+  .sp-dtable tr.sp-drow:hover td { background: #fafafc; }
+  .sp-dtable tr.sp-drow.is-open td { background: #fafafc; border-bottom-color: transparent; }
+  .sp-dtable tr.sp-ddetail td { background: #fafafc; padding: 4px 14px 16px; }
+  .sp-dtable .sp-col-num { text-align: right; }
+  .sp-dname { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 650; text-align: left; }
+  .sp-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .sp-dname .sp-chev { width: 16px; height: 16px; transform: rotate(-90deg); }
+  .sp-drow.is-open .sp-dname .sp-chev, .sp-dcard.is-open .sp-dcard__head .sp-chev { transform: none; }
+  .sp-cell-main { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .sp-cell-sub { font-size: 12.5px; margin-top: 1px; }
+  .sp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .sp-mchip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 8px; background: #f2f2f6; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .sp-mchip .sp-ic { width: 12px; height: 12px; }
+  .sp-mchip.is-below { background: var(--amber-weak); color: var(--amber-ink); }
+  .sp-mchip.is-critical { background: var(--red-weak); color: var(--red-ink); }
+  .sp-count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #ececf1; font-size: 12.5px; font-weight: 750; }
+  .sp-count.is-alert { background: var(--red-weak); color: var(--red-ink); }
+
+  .sp-dcards { display: none; flex-direction: column; gap: 8px; }
+  .sp-dcard { border: 1px solid var(--sep); border-radius: 14px; background: #fff; }
+  .sp-dcard.is-open { border-color: #c7c7cc; }
+  .sp-dcard__head { display: flex; flex-direction: column; align-items: stretch; gap: 5px; width: 100%; min-height: 60px; padding: 11px 12px 11px 14px; text-align: left; border-radius: 14px; }
+  .sp-dcard__top { display: flex; align-items: center; gap: 8px; }
+  .sp-dcard__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.25; }
+  .sp-dcard__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-left: 17px; }
+  .sp-dcard__line { display: block; padding-left: 17px; font-size: 13px; color: var(--text2); }
+  .sp-dcard__body { padding: 0 14px 14px; }
+
+  .sp-ddetail__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+  .sp-mtile { background: #fff; border: 1px solid var(--sep); border-radius: 12px; padding: 9px 11px; min-width: 0; }
+  .sp-dcard .sp-mtile { background: var(--bg); border-color: transparent; }
+  .sp-mtile__label { font-size: 12px; font-weight: 600; color: var(--text2); }
+  .sp-mtile__value { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .sp-mtile__value .sp-ic { width: 15px; height: 15px; }
+  .sp-mtile__sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .sp-subhead { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 6px; }
+
+  /* task lists */
+  .sp-tasks { border: 1px solid var(--sep); border-radius: 12px; background: #fff; overflow: hidden; margin-bottom: 12px; }
+  .sp-dcard .sp-tasks { border-color: var(--sep); }
+  .sp-task { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 48px; }
+  .sp-task + .sp-task { border-top: 1px solid var(--sep); }
+  .sp-task__icon { width: 26px; height: 26px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; }
+  .sp-task__icon .sp-ic { width: 14px; height: 14px; }
+  .sp-task--overdue .sp-task__icon, .sp-task--missed .sp-task__icon { background: var(--red-weak); color: var(--red); }
+  .sp-task--due .sp-task__icon { background: var(--amber-weak); color: var(--amber); }
+  .sp-task__body { flex: 1; min-width: 0; }
+  .sp-task__title { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .sp-task__meta { font-size: 12.5px; color: var(--text2); margin-top: 1px; }
+  .sp-task__status { flex: none; }
+  .sp-task--more { font-size: 13px; color: var(--text2); justify-content: center; min-height: 40px; }
+  .sp-empty { padding: 14px; font-size: 14px; color: var(--text2); text-align: center; }
+
+  /* ---------- operational execution ---------- */
+  .sp-optiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+  .sp-optile { display: flex; flex-direction: column; gap: 6px; min-height: 44px; padding: 11px 12px; border: 1px solid var(--sep); border-radius: 14px; background: #fff; text-align: left; transition: border-color .15s, background .15s; }
+  .sp-optile:hover { background: #fafafc; }
+  .sp-optile[aria-expanded="true"] { border: 2px solid var(--text); padding: 10px 11px; }
+  .sp-optile__name { font-size: 13.5px; font-weight: 650; line-height: 1.25; }
+  .sp-optile__nums { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .sp-optile__pct { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sp-optile__count { font-size: 12.5px; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .sp-optile__foot { display: flex; flex-wrap: wrap; gap: 4px; min-height: 20px; }
+  .sp-bar { height: 6px; border-radius: 3px; background: #ececf1; overflow: hidden; }
+  .sp-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--green); }
+  .sp-bar.is-below > span { background: var(--amber); }
+  .sp-bar.is-critical > span { background: var(--red); }
+  .sp-opdetail { margin-top: 12px; border-top: 1px solid var(--sep); padding-top: 12px; }
+  .sp-opdetail__head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sp-opdetail__title { flex: 1; font-size: 16px; font-weight: 750; }
+  .sp-opdetail .sp-figs { margin-bottom: 12px; }
+
+  /* ---------- workforce ---------- */
+  .sp-wtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .sp-wtile { background: var(--bg); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  .sp-wtile .sp-bar { margin-top: 6px; background: #e1e1e8; }
+
+  /* ---------- benchmarks ---------- */
+  .sp-bench { display: flex; flex-direction: column; gap: 12px; }
+  .sp-bench__row { min-width: 0; }
+  .sp-bench__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 6px; }
+  .sp-bench__label { font-size: 14px; font-weight: 650; }
+  .sp-bench__bars { display: grid; grid-template-columns: 54px minmax(0, 1fr) 58px; align-items: center; gap: 4px 8px; font-size: 12.5px; }
+  .sp-bench__who { color: var(--text2); font-weight: 600; }
+  .sp-bench__track { height: 10px; border-radius: 5px; background: #f0f0f4; overflow: hidden; }
+  .sp-bench__fill { height: 100%; border-radius: 5px; }
+  .sp-bench__fill--store { background: var(--accent); }
+  .sp-bench__fill--region { background: #a1a1a6; }
+  .sp-bench__val { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  .sp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 4px 4px 0; font-size: 12px; color: var(--text3); }
+
+  /* ---------- responsive: tablet / narrow desktop (768–1023) ---------- */
+  @container sp (max-width: 1006px) {
+    .sp-insights { grid-template-columns: minmax(0, 1fr); }
+    .sp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sp-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .sp-kpi__value { font-size: 23px; }
+    .sp-col-key { display: none; }
+  }
+  /* ---------- large mobile (480–767) ---------- */
+  @container sp (max-width: 750px) {
+    .sp-perf { padding: 10px 12px 14px; border-radius: 18px; }
+    .sp-hdr { flex-direction: column; gap: 8px; }
+    .sp-hdr__tags { flex-direction: row; align-items: center; order: -1; }
+    .sp-greet { font-size: 20px; }
+    .sp-summary { font-size: 14.5px; }
+    .sp-periodbar { flex-direction: column; align-items: stretch; }
+    .sp-seg { width: 100%; }
+    .sp-seg__btn { min-height: 44px; padding: 0 6px; font-size: 13.5px; }
+    .sp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .sp-kpi { padding: 11px 12px; }
+    .sp-kpi__value { font-size: 22px; }
+    .sp-kpidetail__grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .sp-charts { grid-template-columns: minmax(0, 1fr); }
+    .sp-dtable { display: none; }
+    .sp-dcards { display: flex; }
+    .sp-section__head { min-height: 56px; padding: 10px 14px; }
+    .sp-section__body { padding: 0 14px 14px; }
+    .sp-insight__detail { padding: 0 14px 14px; }
+    .sp-btn { min-height: 44px; }
+    .sp-optiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sp-wtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* ---------- mobile (< 480) ---------- */
+  @container sp (max-width: 462px) {
+    .sp-perf { padding: 8px 10px 12px; }
+    .sp-seg { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sp-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sp-figs .sp-fig:nth-child(3) { grid-column: 1 / -1; }
+    .sp-spark { display: none; }
+    .sp-kpi__label { font-size: 12.5px; }
+    .sp-section__title { font-size: 16px; }
+    .sp-actions .sp-btn { flex: 1 1 auto; }
+  }
+  @container sp (max-width: 359px) {
+    .sp-kpi { padding: 10px; }
+    .sp-kpi__value { font-size: 20px; }
+    .sp-optiles, .sp-wtiles { grid-template-columns: minmax(0, 1fr); }
+    .sp-meta { font-size: 12.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sp-perf * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<main class="sp-perf" id="sp-perf" aria-label="Store performance">
+  <header class="sp-hdr">
+    <div class="sp-hdr__main">
+      <h1 class="sp-greet" id="sp-greet">Store performance</h1>
+      <p class="sp-summary" id="sp-summary"></p>
+      <div class="sp-meta" id="sp-meta"></div>
+    </div>
+    <div class="sp-hdr__tags">
+      <span class="sp-tag sp-tag--role">Store Manager</span>
+      <span class="sp-tag sp-tag--demo" title="All figures are illustrative demonstration data">Demo data</span>
+    </div>
+  </header>
+
+  <div class="sp-periodbar">
+    <div class="sp-seg" id="sp-periods" role="group" aria-label="Reporting period"></div>
+    <div class="sp-period-info" id="sp-period-info" aria-live="polite"></div>
+  </div>
+
+  <section aria-labelledby="sp-kpi-title">
+    <h2 class="sp-sr" id="sp-kpi-title">Key performance indicators</h2>
+    <div class="sp-kpis" id="sp-kpis"></div>
+    <div id="sp-kpidetail"></div>
+  </section>
+
+  <div id="sp-sections"></div>
+
+  <footer class="sp-foot">
+    <span>Illustrative demonstration data only. Not actual Coles business, employee or store data.</span>
+    <span id="sp-foot-updated"></span>
+  </footer>
+</main>
+
+<!-- ==========================================================================
+     CONFIGURATION
+     Links to related Staffbase pages. Leave '' until real page links exist —
+     unconfigured links show as placeholders instead of navigating anywhere.
+     ========================================================================== -->
+<script id="sp-config">
+window.ColesPerformanceConfig = {
+  links: {
+    roster: '',          // Store Manager Roster page in Staffbase
+    tasks: '',           // Store task list / operations page
+    training: '',        // Learning or mandatory training page
+    communications: '',  // Team news / updates channel
+    policies: '',        // Policies and procedures (e.g. food safety)
+    recognition: ''      // Recognition / shout-outs
+  },
+  linkTarget: '_top',    // open Staffbase pages in the main window, not inside the iframe
+  // Optional: post the widget height to the parent page ({ type: 'sp-widget-height', height }).
+  // Off by default: the existing widgets don't use a resize message.
+  postHeightMessage: false
+};
+</script>
+
+<!-- ==========================================================================
+     MOCK PERFORMANCE DATA (illustrative only)
+     Kept apart from the logic below. MockPerformanceSource turns this into a
+     snapshot per reporting period; a live source returning the same snapshot
+     shape (POS, workforce, task, inventory, feedback, LMS, audit systems) can
+     replace it later.
+     Period keys: today, yesterday, thisWeek, lastWeek, thisMonth.
+     Per-period arrays are in that order.
+     ========================================================================== -->
+<script id="sp-mock-data">
+window.ColesPerformanceMockData = {
+  store: { name: 'Coles Toowoomba Grand Central', id: '0742', region: 'QLD South West', manager: 'Elisa Simmons', tradingHours: '6:00am – 10:00pm' },
+
+  // Sales model: daily targets come from weekly targets × weekday weights.
+  sales: {
+    openHour: 6, closeHour: 22,
+    // Share of a day's sales by trading hour (6am … 9pm).
+    hourlyProfile: [2.4, 4.0, 5.5, 7.0, 8.0, 8.5, 8.0, 7.0, 6.5, 7.0, 8.0, 8.5, 7.0, 5.0, 4.0, 3.5],
+    weekdayWeights: [0.92, 0.88, 0.93, 1.05, 1.08, 1.18, 0.96],       // Mon … Sun
+    basketByWeekday: [40.2, 39.4, 40.6, 42.3, 43.1, 44.8, 41.5],      // average basket ($)
+    // Weekly targets by week offset from the current week (0 = this week).
+    weekTargets: { '-6': 768000, '-5': 772000, '-4': 776000, '-3': 784000, '-2': 792000, '-1': 805000, '0': 820000, '1': 836000, '2': 790000 },
+    defaultWeekTarget: 770000,
+    // Sales versus target by week offset (0.0274 = 2.74% above target).
+    weekVariance: { '-6': 0.006, '-5': -0.004, '-4': 0.004, '-3': 0.011, '-2': -0.008, '-1': 0.016, '0': 0.0274 }
+  },
+
+  closures: [{ monthDay: '12-25', name: 'Christmas Day' }],
+
+  // Metric definitions. band = on-target tolerance; critical = gap that needs immediate attention.
+  metrics: {
+    sales:      { label: 'Sales',                   format: 'currency', better: 'higher', variance: 'pct', band: 0.5, critical: 3, description: 'Net sales across all departments, including online orders, against the store sales target for the same period.' },
+    labour:     { label: 'Labour cost',             format: 'pct', target: 11.0, better: 'lower',  variance: 'pts', band: 0.1, critical: 0.5, suffix: 'of sales', description: 'Wages as a share of sales. Lower is better; the budget is 11.0% of sales.' },
+    csat:       { label: 'Customer satisfaction',   format: 'pct', target: 90,   better: 'higher', variance: 'pts', band: 0.5, critical: 4, description: 'Share of customers rating their visit 4 or 5 out of 5 in post-visit feedback.' },
+    tasks:      { label: 'Task completion',         format: 'pct', target: 98,   better: 'higher', variance: 'pts', band: 0.5, critical: 4, description: 'Daily operational tasks completed on time, as a share of tasks assigned for the period.' },
+    osa:        { label: 'On-shelf availability',   format: 'pct', target: 97,   better: 'higher', variance: 'pts', band: 0.2, critical: 1.5, description: 'Share of ranged products available on shelf at gap-scan checks.' },
+    online:     { label: 'Online order fulfilment', format: 'pct', target: 98,   better: 'higher', variance: 'pts', band: 0.5, critical: 3, description: 'Online and Click & Collect orders fulfilled complete and in their time slot.' },
+    loss:       { label: 'Stock loss',              format: 'pct', target: 1.0,  better: 'lower',  variance: 'pts', band: 0.05, critical: 0.5, suffix: 'of sales', description: 'Known and unknown stock loss (wastage, damage, theft) as a share of sales. Lower is better.' },
+    compliance: { label: 'Compliance completion',   format: 'pct', target: 100,  better: 'higher', variance: 'pts', band: 0, critical: 1.5, description: 'Mandatory food safety, health and safety, and store audit checks completed.' }
+  },
+
+  // Store KPIs that don't come from the sales model or the task data. [actual, previous equivalent period]
+  kpis: {
+    today:     { labour: [10.6, 10.9], csat: [86, 88],   osa: [96.1, 96.5], online: [93, 96],   loss: [1.4, 1.2] },
+    yesterday: { labour: [10.9, 11.0], csat: [88, 89],   osa: [96.6, 96.8], online: [95, 96],   loss: [1.2, 1.1] },
+    thisWeek:  { labour: [10.8, 11.2], csat: [87, 89],   osa: [96.4, 96.9], online: [94, 96.5], loss: [1.3, 1.1] },
+    lastWeek:  { labour: [11.2, 11.0], csat: [89, 88],   osa: [96.9, 97.1], online: [96.5, 97.2], loss: [1.1, 1.0] },
+    thisMonth: { labour: [10.9, 11.1], csat: [88, 89],   osa: [96.7, 97.0], online: [95.2, 96.8], loss: [1.2, 1.1] }
+  },
+  // Previous-period task and compliance completion (%), for comparisons.
+  previousCompletion: {
+    today: { tasks: 95.0, compliance: 100 }, yesterday: { tasks: 96.2, compliance: 99.0 },
+    thisWeek: { tasks: 95.5, compliance: 99.0 }, lastWeek: { tasks: 94.8, compliance: 98.6 }, thisMonth: { tasks: 95.1, compliance: 98.9 }
+  },
+
+  // Operational execution. compliance: true counts towards the compliance KPI; tasks: true is the task completion KPI.
+  opsCategories: [
+    { id: 'ops',       name: 'Daily operational tasks',      tasks: true,       perDay: 52, today: [41, 46] },
+    { id: 'food',      name: 'Food safety checks',           compliance: true,  perDay: 16, today: [14, 16] },
+    { id: 'openClose', name: 'Opening & closing checklists',                    perDay: 2,  today: [1, 2] },
+    { id: 'promo',     name: 'Promotional execution',                           perDay: 6,  today: [4, 6] },
+    { id: 'replen',    name: 'Stock replenishment',                             perDay: 14, today: [12, 14] },
+    { id: 'whs',       name: 'Health & safety',              compliance: true,  perDay: 10, today: [10, 10] },
+    { id: 'audit',     name: 'Store audits',                 compliance: true,  perDay: 8,  today: [8, 8] }
+  ],
+  // Today's outstanding activities (due = 24h time). Count per category = today total − completed.
+  todayItems: [
+    { cat: 'ops',       title: 'Rotate stone fruit display and remove damaged stock', dept: 'produce',   due: '11:00' },
+    { cat: 'ops',       title: 'Update markdown labels on short-dated salads',         dept: 'produce',   due: '12:30' },
+    { cat: 'ops',       title: 'Complete afternoon fresh produce quality check',       dept: 'produce',   due: '14:00' },
+    { cat: 'ops',       title: 'Review online order fulfilment delays',                dept: 'online',    due: '15:00' },
+    { cat: 'ops',       title: 'Restock self-serve bag dispensers',                    dept: 'cs',        due: '16:00' },
+    { cat: 'food',      title: 'Complete outstanding freezer temperature checks',      dept: 'grocery',   due: '13:00' },
+    { cat: 'food',      title: 'Record afternoon deli hot-food temperatures',          dept: 'deli',      due: '15:30' },
+    { cat: 'openClose', title: 'Complete end-of-day store safety inspection',          dept: 'mgmt',      due: '21:30' },
+    { cat: 'promo',     title: 'Verify promotional signage in the grocery department', dept: 'grocery',   due: '12:00' },
+    { cat: 'promo',     title: 'Set up Christmas ham end-cap display',                 dept: 'deli',      due: '17:00' },
+    { cat: 'replen',    title: 'Clear outstanding cartons from aisle 7',               dept: 'nightfill', due: '10:00' },
+    { cat: 'replen',    title: 'Replenish soft drinks ahead of the weekend',           dept: 'grocery',   due: '18:00' }
+  ],
+  // Earlier activities still open (counted as overdue in This Week / This Month when within the period).
+  pastItems: [
+    { cat: 'ops',    title: 'Reset chilled dairy planogram (aisle 11)',         dept: 'grocery',   daysAgo: 1 },
+    { cat: 'ops',    title: 'Send weekly produce supplier quality report',      dept: 'produce',   daysAgo: 1 },
+    { cat: 'ops',    title: 'Tidy front-end trolley bay',                       dept: 'cs',        daysAgo: 1 },
+    { cat: 'ops',    title: 'Dispose of back-dock pallet wrap',                 dept: 'nightfill', daysAgo: 1 },
+    { cat: 'ops',    title: 'Complete bakery equipment clean-down',             dept: 'bakery',    daysAgo: 2 },
+    { cat: 'ops',    title: 'Sanitise deli slicers (night check)',              dept: 'deli',      daysAgo: 2 },
+    { cat: 'ops',    title: 'Update online substitution notes',                 dept: 'online',    daysAgo: 2 },
+    { cat: 'ops',    title: 'Sign off Christmas range set-up',                  dept: 'grocery',   daysAgo: 5 },
+    { cat: 'ops',    title: 'Deep clean produce cold room',                     dept: 'produce',   daysAgo: 6 },
+    { cat: 'ops',    title: 'Count online tote stock',                          dept: 'online',    daysAgo: 7 },
+    { cat: 'ops',    title: 'Refresh bakery display',                           dept: 'bakery',    daysAgo: 8 },
+    { cat: 'ops',    title: 'Clean checkout belts (weekly schedule)',           dept: 'cs',        daysAgo: 9 },
+    { cat: 'ops',    title: 'Audit deli price tickets',                         dept: 'deli',      daysAgo: 11 },
+    { cat: 'food',   title: 'Log deli fridge temperatures (Sunday PM)',         dept: 'deli',      daysAgo: 3 },
+    { cat: 'food',   title: 'Check bakery allergen labels',                     dept: 'bakery',    daysAgo: 6 },
+    { cat: 'food',   title: 'Check seafood display temperatures',               dept: 'deli',      daysAgo: 9 },
+    { cat: 'openClose', title: 'Complete Sunday closing checklist',             dept: 'mgmt',      daysAgo: 3 },
+    { cat: 'promo',  title: 'Check catalogue price tickets in aisle 3',         dept: 'grocery',   daysAgo: 1 },
+    { cat: 'promo',  title: 'Remove expired half-price signage',                dept: 'grocery',   daysAgo: 2 },
+    { cat: 'promo',  title: 'Set up mince pie promotion stand',                 dept: 'bakery',    daysAgo: 4 },
+    { cat: 'promo',  title: 'Place deli platter promotion cards',               dept: 'deli',      daysAgo: 5 },
+    { cat: 'promo',  title: 'Install Christmas bay graphics',                   dept: 'grocery',   daysAgo: 6 },
+    { cat: 'promo',  title: 'Build cherry promotion display',                   dept: 'produce',   daysAgo: 7 },
+    { cat: 'replen', title: 'Clear overnight delivery in aisle 7',              dept: 'nightfill', daysAgo: 1 },
+    { cat: 'replen', title: 'Fill frozen vegetable gaps from gap scan',         dept: 'nightfill', daysAgo: 1 },
+    { cat: 'replen', title: 'Top up pet food after promotion',                  dept: 'nightfill', daysAgo: 2 },
+    { cat: 'replen', title: 'Rework backstock in cleaning aisle',               dept: 'nightfill', daysAgo: 2 },
+    { cat: 'replen', title: 'Fill confectionery seasonal bay',                  dept: 'grocery',   daysAgo: 4 },
+    { cat: 'replen', title: 'Restock baking aisle after promotion',             dept: 'nightfill', daysAgo: 6 },
+    { cat: 'replen', title: 'Clear cool room overflow',                         dept: 'nightfill', daysAgo: 8 },
+    { cat: 'replen', title: 'Fill long-life milk gaps',                         dept: 'nightfill', daysAgo: 10 }
+  ],
+  // Completed periods: explicit totals [completed, total] and activities that were not completed.
+  pastPeriods: {
+    yesterday: {
+      counts: { ops: [49, 52], food: [16, 16], openClose: [2, 2], promo: [5, 6], replen: [13, 14], whs: [10, 10], audit: [8, 8] },
+      missed: [
+        { cat: 'ops', title: 'Reset chilled dairy planogram (aisle 11)', dept: 'grocery' },
+        { cat: 'ops', title: 'Send weekly produce supplier quality report', dept: 'produce' },
+        { cat: 'ops', title: 'Tidy front-end trolley bay', dept: 'cs' },
+        { cat: 'promo', title: 'Check catalogue price tickets in aisle 3', dept: 'grocery' },
+        { cat: 'replen', title: 'Clear overnight delivery in aisle 7', dept: 'nightfill' }
+      ]
+    },
+    lastWeek: {
+      counts: { ops: [352, 364], food: [111, 112], openClose: [14, 14], promo: [39, 42], replen: [92, 98], whs: [70, 70], audit: [56, 56] },
+      missed: [
+        { cat: 'ops', title: 'Deep clean produce cold room', dept: 'produce' },
+        { cat: 'ops', title: 'Count online tote stock', dept: 'online' },
+        { cat: 'ops', title: 'Refresh bakery display', dept: 'bakery' },
+        { cat: 'ops', title: 'Clean checkout belts (weekly schedule)', dept: 'cs' },
+        { cat: 'food', title: 'Check bakery allergen labels', dept: 'bakery' },
+        { cat: 'promo', title: 'Install Christmas bay graphics', dept: 'grocery' },
+        { cat: 'promo', title: 'Build cherry promotion display', dept: 'produce' },
+        { cat: 'replen', title: 'Restock baking aisle after promotion', dept: 'nightfill' },
+        { cat: 'replen', title: 'Clear cool room overflow', dept: 'nightfill' }
+      ]
+    }
+  },
+
+  // Departments. salesShare: [target share, actual share] of store sales (shares sum to 1 across sales departments).
+  // Metric values per period: [today, yesterday, thisWeek, lastWeek, thisMonth]. kpi: takes the store KPI value.
+  departments: [
+    { id: 'cs', name: 'Customer Service & Checkouts', color: '#2563eb',
+      tasks: [95, 97, 96, 96, 95],
+      metrics: [
+        { id: 'csat', label: 'Customer satisfaction', kpi: 'csat', format: 'pct', target: 90, better: 'higher', band: 0.5, critical: 4 },
+        { id: 'wait', label: 'Average checkout wait', format: 'min', target: 3.0, better: 'lower', band: 0.1, critical: 1.0, values: [2.6, 2.9, 3.2, 2.8, 3.0] },
+        { id: 'sco', label: 'Self-serve uptime', format: 'pct', target: 98, better: 'higher', band: 0.3, critical: 2, values: [99.1, 98.7, 98.4, 99.0, 98.8] }
+      ] },
+    { id: 'produce', name: 'Fresh Produce', color: '#1f9d55', salesShare: [0.185, 0.178],
+      tasks: [84, 92, 88, 94, 90],
+      metrics: [
+        { id: 'avail', label: 'Stock availability', format: 'pct', target: 97, better: 'higher', band: 0.3, critical: 1.5, values: [95.2, 95.8, 95.1, 96.0, 95.6] },
+        { id: 'waste', label: 'Wastage', format: 'pct', target: 3.5, better: 'lower', band: 0.2, critical: 1.0, values: [4.4, 4.0, 4.2, 3.6, 3.9], suffix: 'of sales' }
+      ] },
+    { id: 'bakery', name: 'Bakery', color: '#c27803', salesShare: [0.07, 0.073],
+      tasks: [96, 100, 97, 98, 97],
+      metrics: [
+        { id: 'prod', label: 'Production plan completed', format: 'pct', target: 98, better: 'higher', band: 0.5, critical: 3, values: [96, 99, 98, 98, 98] },
+        { id: 'waste', label: 'Wastage', format: 'pct', target: 6.5, better: 'lower', band: 0.2, critical: 1.0, values: [5.9, 6.2, 6.1, 6.4, 6.2], suffix: 'of sales' }
+      ] },
+    { id: 'deli', name: 'Deli', color: '#db2777', salesShare: [0.08, 0.081],
+      tasks: [90, 95, 95, 96, 94],
+      metrics: [
+        { id: 'waste', label: 'Wastage', format: 'pct', target: 4.0, better: 'lower', band: 0.2, critical: 1.0, values: [3.7, 3.9, 3.8, 4.1, 3.9], suffix: 'of sales' },
+        { id: 'fsc', label: 'Food safety checks (due so far)', format: 'pct', target: 100, better: 'higher', band: 0, critical: 5, values: [100, 100, 100, 100, 97] }
+      ] },
+    { id: 'grocery', name: 'Grocery', color: '#7c3aed', salesShare: [0.545, 0.552],
+      tasks: [91, 95, 93, 96, 94],
+      metrics: [
+        { id: 'shelf', label: 'Shelf availability', format: 'pct', target: 97, better: 'higher', band: 0.2, critical: 1.5, values: [97.0, 97.4, 97.2, 97.6, 97.3] },
+        { id: 'promo', label: 'Promotional execution', format: 'pct', target: 98, better: 'higher', band: 0.5, critical: 4, values: [78, 89, 91, 95, 94] }
+      ] },
+    { id: 'nightfill', name: 'Nightfill', color: '#4338ca',
+      tasks: [88, 93, 91, 95, 93],
+      metrics: [
+        { id: 'replen', label: 'Replenishment completed', format: 'pct', target: 98, better: 'higher', band: 0.5, critical: 4, values: [86, 93, 91, 94, 92] },
+        { id: 'cartons', label: 'Outstanding stock', format: 'cartons', target: 100, better: 'lower', band: 10, critical: 60, values: [210, 140, 186, 120, 160] }
+      ] },
+    { id: 'online', name: 'Online & Click & Collect', color: '#0891b2', salesShare: [0.12, 0.116],
+      tasks: [93, 96, 94, 96, 95],
+      metrics: [
+        { id: 'fulfil', label: 'Order fulfilment', kpi: 'online', format: 'pct', target: 98, better: 'higher', band: 0.5, critical: 3 },
+        { id: 'pick', label: 'Picking accuracy', format: 'pct', target: 99.5, better: 'higher', band: 0.1, critical: 1, values: [99.0, 99.3, 99.1, 99.4, 99.2] },
+        { id: 'ontime', label: 'On-time completion', format: 'pct', target: 95, better: 'higher', band: 0.5, critical: 3, values: [91, 94, 92, 95, 93] }
+      ] }
+  ],
+  deptNames: { mgmt: 'Store Management' },
+  departmentTaskTarget: 95,   // on-time task completion expected of each department (%)
+
+  // Workforce per period. Complements the Store Manager Roster widget.
+  workforce: {
+    today:     { rosteredLabel: 'Rostered today',     rostered: 16, team: 25, onLeave: 2, planned: 128,  actual: 126.5, unfilled: 2, coverage: 92, training: 88, acks: 7 },
+    yesterday: { rosteredLabel: 'Rostered yesterday', rostered: 15, team: 25, onLeave: 2, planned: 122,  actual: 124.5, unfilled: 1, coverage: 96, training: 88, acks: 9 },
+    thisWeek:  { rosteredLabel: 'Rostered this week', rostered: 24, team: 25, onLeave: 3, planned: 677,  actual: 683.5, unfilled: 6, coverage: 94, training: 88, acks: 7 },
+    lastWeek:  { rosteredLabel: 'Rostered last week', rostered: 24, team: 25, onLeave: 2, planned: 668,  actual: 671.5, unfilled: 3, coverage: 97, training: 86, acks: 12 },
+    thisMonth: { rosteredLabel: 'Rostered this month', rostered: 25, team: 25, onLeave: 4, planned: 1452, actual: 1466,  unfilled: 9, coverage: 95, training: 88, acks: 7 }
+  },
+  workforceTargets: { coverage: 98, training: 95 },
+
+  // Fictional regional averages (comparable stores in the region).
+  benchmarks: {
+    today:     { salesGrowth: 1.8, csat: 85, tasks: 93, osa: 96.6, online: 95.0 },
+    yesterday: { salesGrowth: 2.0, csat: 86, tasks: 94, osa: 96.8, online: 95.5 },
+    thisWeek:  { salesGrowth: 2.1, csat: 85, tasks: 94, osa: 96.8, online: 95.5 },
+    lastWeek:  { salesGrowth: 1.6, csat: 86, tasks: 94, osa: 96.9, online: 96.0 },
+    thisMonth: { salesGrowth: 2.4, csat: 86, tasks: 94, osa: 96.9, online: 95.8 }
+  }
+};
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  const DATA = window.ColesPerformanceMockData;
+  const CONFIG = window.ColesPerformanceConfig || { links: {} };
+  const LOCALE = 'en-AU';
+  const PERIODS = [
+    { key: 'today', label: 'Today' },
+    { key: 'yesterday', label: 'Yesterday' },
+    { key: 'thisWeek', label: 'This Week' },
+    { key: 'lastWeek', label: 'Last Week' },
+    { key: 'thisMonth', label: 'This Month' }
+  ];
+  const PERIOD_INDEX = { today: 0, yesterday: 1, thisWeek: 2, lastWeek: 3, thisMonth: 4 };
+
+  /* ========================================================================
+     1. Utilities
+     ======================================================================== */
+  const pad = (n) => String(n).padStart(2, '0');
+  const toISO = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const fromISO = (s) => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+  const weekdayIdx = (d) => (d.getDay() + 6) % 7;
+  const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+
+  // Deterministic pseudo-random numbers, so the demo data is stable between visits.
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function noise(key, amp) { let t = hash(key) + 0x6D2B79F5; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); const r = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return (r * 2 - 1) * amp; }
+
+  const NF = {
+    aud: new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'AUD', maximumFractionDigits: 0 }),
+    aud2: new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    int: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 }),
+    one: new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
+  };
+  const DF = {
+    wd: new Intl.DateTimeFormat(LOCALE, { weekday: 'short' }),
+    short: new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }),
+    dm: new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' }),
+    d: new Intl.DateTimeFormat(LOCALE, { day: 'numeric' }),
+    full: new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    time: new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' })
+  };
+  const clean = (s) => s.replace(/,/g, '');
+  const fmtShort = (d) => clean(DF.short.format(d));
+  const fmtDM = (d) => DF.dm.format(d);
+  const fmtTime = (d) => DF.time.format(d).replace(/\s?([ap])\.?m\.?/i, (m, p) => p.toLowerCase() + 'm');
+  const fmtHourLabel = (h) => (h % 12 || 12) + (h < 12 ? 'am' : 'pm');
+  const fmtMoney = (v) => NF.aud.format(Math.round(v));
+  const fmtMoneyK = (v) => v >= 1e6 ? '$' + NF.one.format(v / 1e6) + 'm' : v >= 1000 ? '$' + NF.one.format(v / 1000) + 'k' : '$' + NF.int.format(v);
+  const fmtPct = (v) => NF.one.format(round1(v)) + '%';
+  const fmtSigned = (v, unit) => { const r = round1(v); return (r > 0 ? '+' : r < 0 ? '−' : '') + NF.one.format(Math.abs(r)) + unit; };
+  const NUM_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+  const numWord = (n) => NUM_WORDS[n] || String(n);
+  function fmtValue(format, v) {
+    if (v == null || isNaN(v)) return '—';
+    if (format === 'currency') return fmtMoney(v);
+    if (format === 'pct') return fmtPct(v);
+    if (format === 'min') return NF.one.format(round1(v)) + ' min';
+    if (format === 'cartons') return NF.int.format(v) + ' cartons';
+    return NF.one.format(v);
+  }
+
+  /* ========================================================================
+     2. Mock performance source
+        getSnapshot(periodKey, now) → one internally consistent snapshot:
+        { meta, period, sales, kpis[], departments[], ops[], workforce, benchmarks[] }
+        Replace with a source that calls real systems and returns the same shape.
+     ======================================================================== */
+  const MockPerformanceSource = (function () {
+    let cache = null;
+
+    function buildModel(now) {
+      const S = DATA.sales;
+      const today = startOfDay(now);
+      const curMon = mondayOf(today);
+      const hours = S.closeHour - S.openHour;
+      const elapsed = clamp(now.getHours() + now.getMinutes() / 60 - S.openHour, 2, hours); // trading hours elapsed today
+      const profile = S.hourlyProfile.map((v) => v / sum(S.hourlyProfile));
+      const closures = {};
+      const isClosed = (iso) => (DATA.closures || []).find((c) => iso.slice(5) === c.monthDay);
+
+      // Hour shares for a given day: the profile with a little day-specific noise.
+      const hourCache = {};
+      function hourShares(iso) {
+        if (hourCache[iso]) return hourCache[iso];
+        const raw = profile.map((p, i) => p * (1 + noise('h' + iso + i, 0.08)));
+        const total = sum(raw);
+        return (hourCache[iso] = raw.map((v) => v / total));
+      }
+      const portion = (i, el) => clamp(el - i, 0, 1);
+      const fracActual = (iso, el) => sum(hourShares(iso).map((s, i) => s * portion(i, el)));
+      const fracTarget = (el) => sum(profile.map((s, i) => s * portion(i, el)));
+
+      // Weeks from the start of last month (minus two weeks) to the end of this month.
+      const firstPrev = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastThis = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      const startMon = addDays(mondayOf(firstPrev), -14);
+      const days = {};
+      for (let mon = startMon; mon <= lastThis; mon = addDays(mon, 7)) {
+        const w = Math.round((mon - curMon) / (7 * 864e5));
+        const weekTarget = S.weekTargets[String(w)] || S.defaultWeekTarget * (1 + noise('wt' + w, 0.015));
+        const variance = S.weekVariance[String(w)] != null ? S.weekVariance[String(w)] : 0.004 + noise('wv' + w, 0.012);
+        const isoList = Array.from({ length: 7 }, (_, i) => toISO(addDays(mon, i)));
+        isoList.forEach((iso) => { const c = isClosed(iso); if (c) closures[iso] = c.name; });
+        const weights = isoList.map((iso, i) => closures[iso] ? 0 : S.weekdayWeights[i]);
+        const wSum = sum(weights);
+        const targets = weights.map((wt) => weekTarget * wt / wSum);
+        const raw = targets.map((t, i) => t * (1 + variance + noise('d' + isoList[i], 0.035)));
+        // Scale so the week (or week to date) lands exactly on its variance.
+        let tBase = 0, rBase = 0;
+        isoList.forEach((iso, i) => {
+          const d = fromISO(iso);
+          if (w < 0 || d < today) { tBase += targets[i]; rBase += raw[i]; }
+          else if (w === 0 && iso === toISO(today)) { tBase += targets[i] * fracTarget(elapsed); rBase += raw[i] * fracActual(iso, elapsed); }
+        });
+        const k = rBase > 0 ? tBase * (1 + variance) / rBase : 1;
+        isoList.forEach((iso, i) => {
+          const basket = S.basketByWeekday[i] * (1 + noise('b' + iso, 0.02));
+          days[iso] = { target: targets[i], actual: raw[i] * k, basket, closed: closures[iso] || null, weekTarget };
+        });
+      }
+      return { now, today, curMon, elapsed, profile, hourShares, portion, fracActual, fracTarget, days, hours, openHour: S.openHour };
+    }
+
+    function model(now) {
+      const key = toISO(now) + '|' + Math.floor((now.getHours() * 60 + now.getMinutes()) / 15);
+      if (!cache || cache.key !== key) cache = { key, m: buildModel(now) };
+      return cache.m;
+    }
+
+    // Aggregate whole days plus an optional part day (to the same trading time).
+    function aggregate(M, fullDays, partIso, el) {
+      let actual = 0, target = 0, tx = 0;
+      fullDays.forEach((iso) => { const d = M.days[iso]; if (!d) return; actual += d.actual; target += d.target; if (d.actual) tx += d.actual / d.basket; });
+      if (partIso && M.days[partIso]) {
+        const d = M.days[partIso];
+        const a = d.actual * M.fracActual(partIso, el), t = d.target * M.fracTarget(el);
+        actual += a; target += t; if (a) tx += a / d.basket;
+      }
+      return { actual, target, tx };
+    }
+    const range = (start, n) => Array.from({ length: n }, (_, i) => toISO(addDays(start, i)));
+
+    function periodSales(M, key) {
+      const T = M.today, el = M.elapsed, todayIso = toISO(T);
+      const hourBuckets = (iso, prevIso, partial) => {
+        const d = M.days[iso], p = M.days[prevIso];
+        return M.profile.map((share, i) => {
+          const h = M.openHour + i;
+          const por = partial ? M.portion(i, el) : 1;
+          const a = d.closed ? 0 : (por > 0 ? d.actual * M.hourShares(iso)[i] * por : null);
+          return {
+            label: fmtHourLabel(h), longLabel: fmtHourLabel(h) + '–' + fmtHourLabel(h + 1) + (partial && por > 0 && por < 1 ? ' (in progress)' : ''),
+            actual: a, target: d.target * share, targetToDate: d.target * share * por,
+            prev: p ? p.actual * M.hourShares(prevIso)[i] * (partial ? por : 1) : null,
+            prevFull: p ? p.actual * M.hourShares(prevIso)[i] : null,
+            tx: a ? a / d.basket : null, basket: a ? d.basket : null, future: por === 0, closed: !!d.closed
+          };
+        });
+      };
+      const dayBuckets = (isoList, prevList, labelFn) => isoList.map((iso, i) => {
+        const d = M.days[iso], p = prevList[i] ? M.days[prevList[i]] : null;
+        const isToday = iso === todayIso, future = fromISO(iso) > T;
+        const fa = isToday ? M.fracActual(iso, el) : 1, ft = isToday ? M.fracTarget(el) : 1;
+        const a = future ? null : d.actual * fa;
+        const pa = p ? (isToday ? p.actual * M.fracActual(prevList[i], el) : p.actual) : null;
+        return {
+          label: labelFn(fromISO(iso)), longLabel: fmtShort(fromISO(iso)) + (isToday ? ' (so far)' : '') + (d.closed ? ' · ' + d.closed : ''),
+          actual: d.closed ? 0 : a, target: d.target, targetToDate: d.target * ft, prev: pa, prevFull: p ? p.actual : null,
+          tx: a ? a / d.basket : null, basket: a ? d.basket : null, future, closed: !!d.closed
+        };
+      });
+
+      let info, agg, prev, buckets, fullTarget, granularity;
+      if (key === 'today') {
+        const prevDay = toISO(addDays(T, -7));
+        agg = aggregate(M, [], todayIso, el); prev = aggregate(M, [], prevDay, el);
+        buckets = hourBuckets(todayIso, prevDay, true); fullTarget = M.days[todayIso].target; granularity = 'hour';
+        const upTo = new Date(T); upTo.setHours(M.openHour + Math.floor(el), Math.round((el % 1) * 60));
+        info = { range: fmtShort(T), detail: 'Trading to ' + fmtTime(upTo), compare: 'last ' + DF.wd.format(T), compareLong: fmtShort(addDays(T, -7)) + ' at the same time' };
+      } else if (key === 'yesterday') {
+        const y = addDays(T, -1), yIso = toISO(y), pIso = toISO(addDays(y, -7));
+        agg = aggregate(M, [yIso]); prev = aggregate(M, [pIso]);
+        buckets = hourBuckets(yIso, pIso, false); fullTarget = agg.target; granularity = 'hour';
+        info = { range: fmtShort(y), detail: 'Full day', compare: fmtShort(addDays(y, -7)), compareLong: fmtShort(addDays(y, -7)) };
+      } else if (key === 'thisWeek') {
+        const n = weekdayIdx(T);
+        const lastMon = addDays(M.curMon, -7);
+        agg = aggregate(M, range(M.curMon, n), todayIso, el);
+        prev = aggregate(M, range(lastMon, n), toISO(addDays(T, -7)), el);
+        buckets = dayBuckets(range(M.curMon, 7), range(lastMon, 7), (d) => DF.wd.format(d));
+        fullTarget = sum(range(M.curMon, 7).map((iso) => M.days[iso].target)); granularity = 'day';
+        info = { range: fmtDM(M.curMon) + ' – ' + fmtDM(addDays(M.curMon, 6)), detail: 'Week to date', compare: 'last week', compareLong: 'last week to the same point' };
+      } else if (key === 'lastWeek') {
+        const mon = addDays(M.curMon, -7), prevMon = addDays(M.curMon, -14);
+        agg = aggregate(M, range(mon, 7)); prev = aggregate(M, range(prevMon, 7));
+        buckets = dayBuckets(range(mon, 7), range(prevMon, 7), (d) => DF.wd.format(d));
+        fullTarget = agg.target; granularity = 'day';
+        info = { range: fmtDM(mon) + ' – ' + fmtDM(addDays(mon, 6)), detail: 'Full week', compare: 'the week before', compareLong: fmtDM(prevMon) + ' – ' + fmtDM(addDays(prevMon, 6)) };
+      } else {
+        const first = new Date(T.getFullYear(), T.getMonth(), 1);
+        const n = T.getDate() - 1;
+        const pFirst = new Date(T.getFullYear(), T.getMonth() - 1, 1);
+        const pLen = daysInMonth(pFirst.getFullYear(), pFirst.getMonth());
+        agg = aggregate(M, range(first, n), todayIso, el);
+        prev = T.getDate() <= pLen ? aggregate(M, range(pFirst, n), toISO(addDays(pFirst, n)), el) : aggregate(M, range(pFirst, pLen));
+        const mLen = daysInMonth(T.getFullYear(), T.getMonth());
+        const prevList = range(pFirst, mLen).map((iso, i) => i < pLen ? iso : null);
+        buckets = dayBuckets(range(first, mLen), prevList, (d) => DF.d.format(d));
+        fullTarget = sum(range(first, mLen).map((iso) => M.days[iso].target)); granularity = 'day';
+        info = { range: fmtDM(first) + ' – ' + fmtDM(T), detail: 'Month to date', compare: 'last month', compareLong: 'the same days last month' };
+      }
+      return {
+        info, granularity,
+        sales: {
+          actual: agg.actual, target: agg.target, prev: prev.actual, fullTarget,
+          transactions: agg.tx, prevTransactions: prev.tx,
+          basket: agg.actual / agg.tx, prevBasket: prev.actual / prev.tx,
+          buckets
+        }
+      };
+    }
+
+    function periodOps(M, key) {
+      const now = M.now;
+      const deptName = (id) => (DATA.departments.find((d) => d.id === id) || {}).name || DATA.deptNames[id] || id;
+      const dueDate = (hhmm) => { const p = hhmm.split(':').map(Number); const d = new Date(M.today); d.setHours(p[0], p[1], 0, 0); return d; };
+      const todayItem = (it) => {
+        const due = dueDate(it.due);
+        const overdue = due < now;
+        return { title: it.title, dept: it.dept, deptName: deptName(it.dept), status: overdue ? 'overdue' : 'due', when: (overdue ? 'Was due ' : 'Due ') + fmtTime(due) };
+      };
+      const pastItem = (it) => ({ title: it.title, dept: it.dept, deptName: deptName(it.dept), status: 'overdue', when: 'Due ' + fmtShort(addDays(M.today, -it.daysAgo)) });
+
+      if (key === 'yesterday' || key === 'lastWeek') {
+        const P = DATA.pastPeriods[key];
+        return DATA.opsCategories.map((c) => {
+          const [completed, total] = P.counts[c.id];
+          const items = P.missed.filter((m) => m.cat === c.id).map((m) => ({ title: m.title, dept: m.dept, deptName: deptName(m.dept), status: 'missed', when: 'Not completed' }));
+          return { id: c.id, name: c.name, tasks: !!c.tasks, compliance: !!c.compliance, completed, total, outstanding: total - completed, overdue: total - completed, items, more: Math.max(0, total - completed - items.length), past: true };
+        });
+      }
+      const pastDays = key === 'today' ? 0 : key === 'thisWeek' ? weekdayIdx(M.today) : M.today.getDate() - 1;
+      return DATA.opsCategories.map((c) => {
+        const tItems = DATA.todayItems.filter((i) => i.cat === c.id).map(todayItem);
+        const pItems = DATA.pastItems.filter((i) => i.cat === c.id && i.daysAgo <= pastDays).map(pastItem);
+        const items = tItems.concat(pItems);
+        const total = c.today[1] + c.perDay * pastDays;
+        const outstanding = items.length;               // every open activity is listed
+        const completed = total - outstanding;
+        return { id: c.id, name: c.name, tasks: !!c.tasks, compliance: !!c.compliance, completed, total, outstanding, overdue: items.filter((i) => i.status === 'overdue').length, items, more: 0, past: false };
+      });
+    }
+
+    function history(key, metric, prev, actual, scale) {
+      const out = [];
+      let v = prev;
+      for (let i = 0; i < 4; i++) { v = v * (1 + noise(key + metric + i, scale)); out.unshift(v); }
+      return out.concat([prev, actual]);
+    }
+
+    function getSnapshot(key, now) {
+      const M = model(now);
+      const pi = PERIOD_INDEX[key];
+      const ps = periodSales(M, key);
+      const ops = periodOps(M, key);
+      const k = DATA.kpis[key];
+      const pc = DATA.previousCompletion[key];
+      const opsTask = ops.find((o) => o.tasks);
+      const comp = ops.filter((o) => o.compliance);
+      const tasksPct = opsTask.completed / opsTask.total * 100;
+      const compPct = sum(comp.map((o) => o.completed)) / sum(comp.map((o) => o.total)) * 100;
+      const val = { labour: k.labour[0], csat: k.csat[0], osa: k.osa[0], online: k.online[0], loss: k.loss[0], tasks: tasksPct, compliance: compPct };
+      const prevVal = { labour: k.labour[1], csat: k.csat[1], osa: k.osa[1], online: k.online[1], loss: k.loss[1], tasks: pc.tasks, compliance: pc.compliance };
+
+      const kpis = Object.keys(DATA.metrics).map((id) => {
+        const def = DATA.metrics[id];
+        if (id === 'sales') {
+          return { id, def, actual: ps.sales.actual, target: ps.sales.target, prev: ps.sales.prev, history: history(key, id, ps.sales.prev, ps.sales.actual, 0.03) };
+        }
+        return { id, def, actual: val[id], target: def.target, prev: prevVal[id], history: history(key, id, prevVal[id], val[id], id === 'loss' ? 0.06 : 0.008) };
+      });
+
+      // Department sales: shares of store sales (they add up to the store total).
+      const salesDepts = DATA.departments.filter((d) => d.salesShare);
+      const jitter = salesDepts.map((d) => d.salesShare[1] * (1 + noise(key + d.id, 0.012)));
+      const jSum = sum(jitter);
+      const prevShares = salesDepts.map((d) => d.salesShare[1] * (1 + noise('prev' + key + d.id, 0.012)));
+      const pSum = sum(prevShares);
+      const departments = DATA.departments.map((d) => {
+        const si = salesDepts.indexOf(d);
+        const sales = si >= 0 ? {
+          actual: ps.sales.actual * jitter[si] / jSum,
+          target: ps.sales.target * d.salesShare[0],
+          prev: ps.sales.prev * prevShares[si] / pSum
+        } : null;
+        const metrics = d.metrics.map((m) => Object.assign({}, m, { actual: m.kpi ? val[m.kpi] : m.values[pi] }));
+        const items = [];
+        ops.forEach((o) => o.items.forEach((it) => { if (it.dept === d.id) items.push(Object.assign({ category: o.name }, it)); }));
+        return { id: d.id, name: d.name, color: d.color, sales, tasks: d.tasks[pi], metrics, items };
+      });
+
+      const w = DATA.workforce[key];
+      const workforce = Object.assign({}, w, { labourPct: val.labour, labourBudget: DATA.metrics.labour.target, targets: DATA.workforceTargets });
+
+      const b = DATA.benchmarks[key];
+      const growth = (ps.sales.actual / ps.sales.prev - 1) * 100;
+      const benchmarks = [
+        { id: 'growth', label: 'Sales growth vs ' + ps.info.compare, store: growth, region: b.salesGrowth, unit: 'pct-signed' },
+        { id: 'csat', label: 'Customer satisfaction', store: val.csat, region: b.csat, unit: 'pct' },
+        { id: 'tasks', label: 'Task completion', store: tasksPct, region: b.tasks, unit: 'pct' },
+        { id: 'osa', label: 'On-shelf availability', store: val.osa, region: b.osa, unit: 'pct' },
+        { id: 'online', label: 'Online fulfilment', store: val.online, region: b.online, unit: 'pct' }
+      ];
+
+      const updated = new Date(now); updated.setMinutes(Math.floor(now.getMinutes() / 15) * 15, 0, 0);
+      return {
+        meta: Object.assign({}, DATA.store, { updated }),
+        period: Object.assign({ key, label: PERIODS[pi].label, granularity: ps.granularity, current: key === 'today' || key === 'thisWeek' || key === 'thisMonth' }, ps.info),
+        sales: ps.sales, kpis, departments, ops, workforce, benchmarks
+      };
+    }
+
+    return { getSnapshot };
+  })();
+
+  /* ========================================================================
+     3. Rules: status, variance and insights (deterministic, no AI)
+     ======================================================================== */
+  const STATUS_RANK = { critical: 3, below: 2, on: 1, above: 0 };
+  // Direction-neutral labels: "Above target" would read wrongly for lower-is-better measures (labour, stock loss).
+  const STATUS_LABEL = { above: 'Ahead of target', on: 'On target', below: 'Behind target', critical: 'Action needed' };
+
+  // Positive "gap" means better than target, in % (variance: pct) or points.
+  function gap(def, actual, target) {
+    if (def.variance === 'pct' || def.format === 'currency') return ((actual / target) - 1) * 100;
+    return def.better === 'lower' ? target - actual : actual - target;
+  }
+  function statusOf(def, actual, target) {
+    const g = gap(def, actual, target);
+    const band = def.band || 0, crit = def.critical || Infinity;
+    if (g > band + 1e-9) return 'above';
+    if (g >= -band - 1e-9) return 'on';
+    if (g > -crit) return 'below';
+    return 'critical';
+  }
+  const worst = (list) => list.reduce((a, b) => STATUS_RANK[b] > STATUS_RANK[a] ? b : a, 'above');
+  const unitOf = (def) => (def.variance === 'pct' || def.format === 'currency') ? '%' : (def.format === 'pct' ? ' pts' : def.format === 'min' ? ' min' : def.format === 'cartons' ? ' cartons' : '');
+
+  function varianceText(def, actual, target) {
+    const g = gap(def, actual, target);
+    const u = unitOf(def);
+    if (Math.abs(g) < 0.05) return 'On target';
+    const word = def.better === 'lower' ? (g > 0 ? 'under' : 'over') : (g > 0 ? 'above' : 'below');
+    return NF.one.format(Math.abs(round1(g))) + u + ' ' + word + ' target';
+  }
+  // Change versus the previous equivalent period, with good/bad direction.
+  function changeOf(def, actual, prev) {
+    if (prev == null || !prev) return null;
+    const isMoney = def.format === 'currency' || def.variance === 'pct';
+    const d = isMoney ? (actual / prev - 1) * 100 : actual - prev;
+    const good = def.better === 'lower' ? d < 0 : d > 0;
+    const flat = Math.abs(d) < 0.05;
+    return { d, good, flat, text: fmtSigned(d, isMoney ? '%' : (def.format === 'pct' ? ' pts' : '')) };
+  }
+
+  function buildInsights(snap) {
+    const P = snap.period;
+    const k = Object.fromEntries(snap.kpis.map((x) => [x.id, x]));
+    const ops = Object.fromEntries(snap.ops.map((o) => [o.id, o]));
+    const dept = Object.fromEntries(snap.departments.map((d) => [d.id, d]));
+    const out = [];
+    const prevWord = P.compare;
+    const fig = (label, value, sub) => ({ label, value, sub });
+    const add = (o) => out.push(o);
+    const kpiFigs = (x) => [fig('Actual', fmtValue(x.def.format, x.actual)), fig('Target', fmtValue(x.def.format, x.target)), fig(cap(prevWord), fmtValue(x.def.format, x.prev))];
+
+    // Online fulfilment
+    const on = k.online, onS = statusOf(on.def, on.actual, on.target);
+    if (onS === 'below' || onS === 'critical') {
+      const d = dept.online, pick = d.metrics.find((m) => m.id === 'pick'), ontime = d.metrics.find((m) => m.id === 'ontime');
+      add({ id: 'online', priority: onS === 'critical' ? 'high' : 'medium', weight: -gap(on.def, on.actual, on.target) * 3,
+        title: 'Online order fulfilment is ' + NF.one.format(round1(on.target - on.actual)) + ' percentage points below target',
+        area: d.name, metric: fmtPct(on.actual) + ' vs ' + fmtPct(on.target) + ' target',
+        detail: 'Fulfilment was ' + fmtPct(on.actual) + ' for ' + periodPhrase(P) + ', against a ' + fmtPct(on.target) + ' target (' + fmtPct(on.prev) + ' ' + prevWord + '). On-time completion is ' + fmtPct(ontime.actual) + ' and picking accuracy ' + fmtPct(pick.actual) + ', which points to picking capacity rather than accuracy. Check online picker coverage and the open online tasks.',
+        figs: kpiFigs(on),
+        actions: [{ type: 'dept', id: 'online', label: 'View Online' }, { type: 'link', key: 'roster', label: 'View Team Roster' }, { type: 'link', key: 'communications', label: 'Send team update' }] });
+    }
+
+    // Overdue operational tasks, grouped by department
+    const ot = ops.ops;
+    if (ot) {
+      const byDept = {};
+      ot.items.filter((i) => i.status === 'overdue' || i.status === 'missed').forEach((i) => { (byDept[i.dept] = byDept[i.dept] || []).push(i); });
+      const top = Object.keys(byDept).sort((a, b) => byDept[b].length - byDept[a].length)[0];
+      if (top && byDept[top].length >= 2) {
+        const n = byDept[top].length, past = ot.past;
+        const dn = byDept[top][0].deptName;
+        add({ id: 'tasks-' + top, priority: n >= 3 ? 'high' : 'medium', weight: n * 2,
+          title: numWord(n) + ' operational tasks ' + (past ? 'were not completed' : 'are overdue') + ' in ' + dn,
+          area: dn, metric: n + ' of ' + ot.outstanding + ' open tasks',
+          detail: byDept[top].map((i) => i.title).join('; ') + '. Store task completion is ' + fmtPct(k.tasks.actual) + ' against a ' + fmtPct(k.tasks.target) + ' target.',
+          figs: [fig('Overdue in ' + shortDept(top), String(n)), fig('Open store-wide', String(ot.outstanding)), fig('Task completion', fmtPct(k.tasks.actual), 'Target ' + fmtPct(k.tasks.target))],
+          actions: [{ type: 'ops', id: 'ops', label: 'View tasks' }, { type: 'dept', id: top, label: 'View ' + shortDept(top) }, { type: 'link', key: 'tasks', label: 'Open task list' }] });
+      }
+    }
+
+    // Task completion KPI
+    const tk = k.tasks, tkS = statusOf(tk.def, tk.actual, tk.target);
+    if (tkS === 'below' || tkS === 'critical') {
+      add({ id: 'taskrate', priority: tkS === 'critical' ? 'high' : 'medium', weight: -gap(tk.def, tk.actual, tk.target) * 1.5,
+        title: 'Operational task completion is ' + NF.one.format(round1(tk.target - tk.actual)) + ' percentage points below target',
+        area: 'Store-wide', metric: fmtPct(tk.actual) + ' vs ' + fmtPct(tk.target) + ' target',
+        detail: ot.completed + ' of ' + ot.total + ' daily operational tasks are complete for ' + periodPhrase(P) + ', with ' + ot.overdue + ' ' + (ot.past ? 'not completed' : 'overdue') + '.',
+        figs: kpiFigs(tk), actions: [{ type: 'ops', id: 'ops', label: 'View tasks' }, { type: 'link', key: 'tasks', label: 'Open task list' }] });
+    }
+
+    // Mandatory food safety checks
+    const fs = ops.food;
+    if (fs && fs.outstanding > 0) {
+      add({ id: 'food', priority: 'high', weight: 9 + fs.outstanding,
+        title: numWord(fs.outstanding) + ' mandatory food safety check' + (fs.outstanding > 1 ? 's' : '') + (fs.past ? (fs.outstanding > 1 ? ' were' : ' was') + ' not completed' : (fs.outstanding > 1 ? ' remain' : ' remains') + ' incomplete'),
+        area: uniq(fs.items.map((i) => i.deptName)).join(', ') || 'Food safety', metric: fs.completed + ' of ' + fs.total + ' complete',
+        detail: (fs.items.length ? fs.items.map((i) => i.title + ' (' + i.deptName + ', ' + i.when.toLowerCase() + ')').join('; ') + '. ' : '') + 'Compliance completion is ' + fmtPct(k.compliance.actual) + ' against a ' + fmtPct(k.compliance.target) + ' target.',
+        figs: [fig('Incomplete', String(fs.outstanding)), fig('Completed', fs.completed + ' / ' + fs.total), fig('Compliance', fmtPct(k.compliance.actual), 'Target ' + fmtPct(k.compliance.target))],
+        actions: [{ type: 'ops', id: 'food', label: 'View food safety checks' }, { type: 'link', key: 'policies', label: 'Food safety procedure' }] });
+    } else {
+      const cp = k.compliance, cpS = statusOf(cp.def, cp.actual, cp.target);
+      if (cpS === 'below' || cpS === 'critical') add({ id: 'compliance', priority: 'medium', weight: 4, title: 'Compliance completion is below target', area: 'Store-wide', metric: fmtPct(cp.actual) + ' vs ' + fmtPct(cp.target), detail: 'Some mandatory checks are still open for ' + periodPhrase(P) + '.', figs: kpiFigs(cp), actions: [{ type: 'ops', id: 'whs', label: 'View checks' }] });
+    }
+
+    // Customer satisfaction
+    const cs = k.csat, csS = statusOf(cs.def, cs.actual, cs.target), csDrop = cs.prev - cs.actual;
+    if (csDrop >= 1 || csS === 'below' || csS === 'critical') {
+      const wait = dept.cs.metrics.find((m) => m.id === 'wait');
+      add({ id: 'csat', priority: csS === 'critical' ? 'high' : 'medium', weight: csDrop * 1.5 + Math.max(0, cs.target - cs.actual),
+        title: csDrop >= 1 ? 'Customer satisfaction has declined compared with ' + prevWord : 'Customer satisfaction is below target',
+        area: dept.cs.name, metric: fmtPct(cs.actual) + (csDrop >= 1 ? ', down ' + NF.one.format(round1(csDrop)) + ' pts' : ' vs ' + fmtPct(cs.target) + ' target'),
+        detail: 'Satisfaction is ' + fmtPct(cs.actual) + ' against a ' + fmtPct(cs.target) + ' target (' + fmtPct(cs.prev) + ' ' + prevWord + '). Average checkout wait is ' + fmtValue('min', wait.actual) + ' against a ' + fmtValue('min', wait.target) + ' target.',
+        figs: kpiFigs(cs), actions: [{ type: 'dept', id: 'cs', label: 'View Checkouts' }, { type: 'link', key: 'roster', label: 'Check front-end cover' }] });
+    }
+
+    // Stock loss
+    const sl = k.loss, slS = statusOf(sl.def, sl.actual, sl.target);
+    if (slS === 'below' || slS === 'critical') {
+      const wasteDepts = snap.departments.map((d) => ({ d, m: d.metrics.find((m) => m.id === 'waste') })).filter((x) => x.m && statusOf(x.m, x.m.actual, x.m.target) !== 'above' && statusOf(x.m, x.m.actual, x.m.target) !== 'on');
+      add({ id: 'loss', priority: slS === 'critical' ? 'high' : 'medium', weight: (sl.actual - sl.target) * 8,
+        title: 'Stock loss is above the store’s target', area: 'Store-wide', metric: fmtPct(sl.actual) + ' vs ' + fmtPct(sl.target) + ' target',
+        detail: 'Stock loss is ' + fmtPct(sl.actual) + ' of sales against a ' + fmtPct(sl.target) + ' target.' + (wasteDepts.length ? ' Wastage is over target in ' + wasteDepts.map((x) => x.d.name + ' (' + fmtPct(x.m.actual) + ' vs ' + fmtPct(x.m.target) + ')').join(', ') + '.' : ''),
+        figs: kpiFigs(sl), actions: wasteDepts.length ? [{ type: 'dept', id: wasteDepts[0].d.id, label: 'View ' + shortDept(wasteDepts[0].d.id) }] : [] });
+    }
+
+    // Sales
+    const sa = k.sales, saS = statusOf(sa.def, sa.actual, sa.target);
+    if (saS === 'below' || saS === 'critical') {
+      add({ id: 'sales', priority: saS === 'critical' ? 'high' : 'medium', weight: -gap(sa.def, sa.actual, sa.target) * 2, title: 'Sales are ' + NF.one.format(round1(-gap(sa.def, sa.actual, sa.target))) + '% below target', area: 'Store-wide', metric: fmtMoney(sa.actual) + ' vs ' + fmtMoney(sa.target), detail: 'Sales for ' + periodPhrase(P) + ' are behind target.', figs: kpiFigs(sa), actions: [{ type: 'section', id: 'sales', label: 'View sales' }] });
+    }
+
+    // Labour
+    const lb = k.labour, lbS = statusOf(lb.def, lb.actual, lb.target);
+    if (lbS === 'below' || lbS === 'critical') {
+      add({ id: 'labour', priority: lbS === 'critical' ? 'high' : 'medium', weight: (lb.actual - lb.target) * 6, title: 'Labour cost is over budget', area: 'Workforce', metric: fmtPct(lb.actual) + ' vs ' + fmtPct(lb.target) + ' budget', detail: 'Labour is ' + fmtPct(lb.actual) + ' of sales against an ' + fmtPct(lb.target) + ' budget.', figs: kpiFigs(lb), actions: [{ type: 'link', key: 'roster', label: 'View Team Roster' }] });
+    }
+
+    // Department metrics needing attention that aren't covered above
+    snap.departments.forEach((d) => d.metrics.forEach((m) => {
+      if (m.kpi) return;
+      const s = statusOf(m, m.actual, m.target);
+      if (s !== 'critical') return;
+      add({ id: 'dm-' + d.id + m.id, topic: (METRIC_TOPIC[m.id] || m.label.toLowerCase()) + ' in ' + shortDept(d.id), priority: 'high', weight: 5 + Math.abs(gap(m, m.actual, m.target)) / (m.critical || 1),
+        title: m.label + ' in ' + d.name + ' is ' + varianceText(m, m.actual, m.target).toLowerCase(),
+        area: d.name, metric: fmtValue(m.format, m.actual) + ' vs ' + fmtValue(m.format, m.target) + ' target',
+        detail: m.label + ' is ' + fmtValue(m.format, m.actual) + ' for ' + periodPhrase(P) + ', against a target of ' + fmtValue(m.format, m.target) + '.',
+        figs: [fig('Actual', fmtValue(m.format, m.actual)), fig('Target', fmtValue(m.format, m.target)), fig('Department tasks', fmtPct(d.tasks))],
+        actions: [{ type: 'dept', id: d.id, label: 'View ' + shortDept(d.id) }].concat(m.id === 'promo' ? [{ type: 'ops', id: 'promo', label: 'View promotions' }] : m.id === 'replen' || m.id === 'cartons' ? [{ type: 'ops', id: 'replen', label: 'View replenishment' }] : []) });
+    }));
+
+    // Unfilled shifts
+    const wf = snap.workforce;
+    if (wf.unfilled > 0) {
+      add({ id: 'unfilled', priority: wf.unfilled >= 3 ? 'medium' : 'low', weight: wf.unfilled,
+        title: P.current ? numWord(wf.unfilled) + ' unfilled shift' + (wf.unfilled > 1 ? 's need' : ' needs') + ' cover' : numWord(wf.unfilled) + ' shift' + (wf.unfilled > 1 ? 's' : '') + ' went unfilled',
+        area: 'Workforce', metric: 'Coverage ' + fmtPct(wf.coverage) + ' vs ' + fmtPct(wf.targets.coverage),
+        detail: 'Rostered coverage is ' + fmtPct(wf.coverage) + ' of planned requirements for ' + periodPhrase(P) + '. Review open shifts in the roster.',
+        figs: [fig('Unfilled shifts', String(wf.unfilled)), fig('Coverage', fmtPct(wf.coverage), 'Target ' + fmtPct(wf.targets.coverage)), fig('On leave', String(wf.onLeave))],
+        actions: [{ type: 'link', key: 'roster', label: 'View Team Roster' }] });
+    }
+
+    // Training
+    if (wf.training < wf.targets.training) {
+      add({ id: 'training', priority: 'low', weight: (wf.targets.training - wf.training) / 4,
+        title: 'Mandatory training completion is below target', area: 'Workforce', metric: fmtPct(wf.training) + ' vs ' + fmtPct(wf.targets.training),
+        detail: fmtPct(wf.training) + ' of the team have completed mandatory training, against a ' + fmtPct(wf.targets.training) + ' target. ' + wf.acks + ' team members still need to acknowledge recent updates.',
+        figs: [fig('Completed', fmtPct(wf.training)), fig('Target', fmtPct(wf.targets.training)), fig('Open acknowledgements', String(wf.acks))],
+        actions: [{ type: 'link', key: 'training', label: 'View training' }, { type: 'link', key: 'communications', label: 'Remind the team' }] });
+    }
+
+    const PR = { high: 0, medium: 1, low: 2 };
+    return out.sort((a, b) => PR[a.priority] - PR[b.priority] || b.weight - a.weight);
+  }
+  function periodPhrase(P) {
+    return { today: 'today so far', yesterday: 'yesterday', thisWeek: 'the week to date', lastWeek: 'last week', thisMonth: 'the month to date' }[P.key];
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const uniq = (arr) => Array.from(new Set(arr));
+  const SHORT = { cs: 'Checkouts', produce: 'Fresh Produce', bakery: 'Bakery', deli: 'Deli', grocery: 'Grocery', nightfill: 'Nightfill', online: 'Online' };
+  const shortDept = (id) => SHORT[id] || id;
+  const METRIC_TOPIC = { replen: 'replenishment', cartons: 'outstanding stock', promo: 'promotional execution', avail: 'stock availability', waste: 'wastage', fsc: 'food safety checks', wait: 'checkout wait times', prod: 'production', pick: 'picking accuracy', ontime: 'on-time online orders', shelf: 'shelf availability', sco: 'self-serve uptime' };
+
+  /* ========================================================================
+     4. State
+     ======================================================================== */
+  const root = document.getElementById('sp-perf');
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    period: 'thisWeek',
+    snap: null, insights: [],
+    kpi: null, insight: null, dept: null, opsCat: null,
+    showAllInsights: false,
+    collapsed: null,            // set on first render from the widget width
+    chartSel: {},               // selected bucket per chart
+    placeholderHint: null,
+    width: 0
+  };
+
+  /* ========================================================================
+     5. Icons
+     ======================================================================== */
+  const svg = (d, sw) => '<span class="sp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg></span>';
+  const ICON = {
+    up: svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 2.4),
+    down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 2.4),
+    dot: svg('<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'),
+    alert: svg('<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4.5M12 17.2v.3"/>'),
+    check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 2.4),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    x: svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
+    chev: svg('<path d="m6 9 6 6 6-6"/>'),
+    store: svg('<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5h16v1a3 3 0 0 1-5.3 1.9A3 3 0 0 1 12 13.5a3 3 0 0 1-2.7-1.1A3 3 0 0 1 4 10.5v-1z"/><path d="M5.5 13v7h13v-7"/>'),
+    person: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/>'),
+    cal: svg('<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 3v3M16 3v3"/>'),
+    refresh: svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>'),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    ext: svg('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+    flag: svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.3"/>')
+  };
+  const STATUS_ICON = { above: ICON.up, on: ICON.dot, below: ICON.down, critical: ICON.alert };
+  const statusChip = (s, label) => '<span class="sp-status sp-status--' + s + '">' + STATUS_ICON[s] + esc(label || STATUS_LABEL[s]) + '</span>';
+  function deltaHTML(ch, suffix) {
+    if (!ch) return '';
+    const cls = ch.flat ? 'is-flat' : ch.good ? 'is-good' : 'is-bad';
+    const icon = ch.flat ? ICON.dot : ch.d > 0 ? ICON.up : ICON.down;
+    return '<span class="sp-delta ' + cls + '">' + icon + esc(ch.text) + '</span>' + (suffix ? ' <span class="sp-muted">' + esc(suffix) + '</span>' : '');
+  }
+
+  /* ========================================================================
+     6. Rendering — header, periods, KPIs
+     ======================================================================== */
+  function greetingWord(d) { const h = d.getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+
+  function renderHeader() {
+    const s = state.snap, P = s.period, k = s.kpis[0];
+    const first = s.meta.manager.split(' ')[0];
+    $('sp-greet').textContent = greetingWord(new Date()) + ', ' + first;
+    const g = gap(k.def, k.actual, k.target);
+    const phrase = { today: 'today', yesterday: 'yesterday', thisWeek: 'for the week to date', lastWeek: 'last week', thisMonth: 'for the month to date' }[P.key];
+    const verb = P.current ? 'is tracking' : 'finished';
+    let sentence = 'Your store ' + verb + ' <b>' + NF.one.format(Math.abs(round1(g))) + '% ' + (g >= 0 ? 'above' : 'below') + '</b> its sales target ' + phrase + '.';
+    const tops = uniq(state.insights.filter((i) => i.priority === 'high').map((i) => i.short || i.area)).slice(0, 2);
+    const names = state.insights.filter((i) => i.priority === 'high').slice(0, 2).map((i) => topicOf(i));
+    if (names.length) sentence += ' ' + cap(joinAnd(uniq(names))) + ' ' + (uniq(names).length > 1 ? 'require' : 'requires') + ' your attention' + (P.key === 'today' ? ' today' : '') + '.';
+    else sentence += ' Nothing needs urgent attention.';
+    void tops;
+    $('sp-summary').innerHTML = sentence;
+    $('sp-meta').innerHTML =
+      '<span>' + ICON.store + esc(s.meta.name) + ' · Store ' + esc(s.meta.id) + '</span>' +
+      '<span>' + ICON.person + esc(s.meta.manager) + ', Store Manager</span>' +
+      '<span>' + ICON.cal + esc(P.label + ': ' + P.range) + '</span>' +
+      '<span>' + ICON.refresh + 'Updated ' + esc(fmtTime(s.meta.updated)) + '</span>';
+    $('sp-foot-updated').textContent = 'Last updated ' + fmtShort(s.meta.updated) + ', ' + fmtTime(s.meta.updated);
+  }
+  function topicOf(i) {
+    const map = { online: 'online fulfilment', taskrate: 'operational task completion', food: 'food safety checks', csat: 'customer satisfaction', loss: 'stock loss', sales: 'sales', labour: 'labour cost' };
+    if (map[i.id]) return map[i.id];
+    if (i.topic) return i.topic;
+    if (i.id.indexOf('tasks-') === 0) return 'overdue tasks in ' + i.area;
+    return i.title.split(' in ')[0].toLowerCase();
+  }
+  function joinAnd(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+
+  function renderPeriods() {
+    $('sp-periods').innerHTML = PERIODS.map((p) => '<button type="button" class="sp-seg__btn" data-period="' + p.key + '" aria-pressed="' + (p.key === state.period) + '">' + esc(p.label) + '</button>').join('');
+    const P = state.snap.period;
+    $('sp-period-info').innerHTML = '<b>' + esc(P.range) + '</b><span>' + esc(P.detail) + ' · compared with ' + esc(P.compareLong) + '</span>';
+  }
+
+  function sparkSVG(values, def, status) {
+    const w = 72, h = 26, p = 3;
+    const min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    const span = max - min || 1;
+    const pts = values.map((v, i) => [p + i * (w - 2 * p) / (values.length - 1), h - p - (v - min) / span * (h - 2 * p)]);
+    const color = status === 'critical' ? 'var(--red)' : status === 'below' ? 'var(--amber)' : 'var(--green)';
+    const last = pts[pts.length - 1];
+    return '<svg class="sp-spark" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="2.6" fill="' + color + '"/></svg>';
+  }
+
+  function kpiLabel(x, P) {
+    if (x.id !== 'sales') return x.def.label;
+    return { today: 'Sales today', yesterday: 'Sales yesterday', thisWeek: 'Sales week to date', lastWeek: 'Sales last week', thisMonth: 'Sales month to date' }[P.key];
+  }
+
+  function renderKpis() {
+    const s = state.snap, P = s.period;
+    $('sp-kpis').innerHTML = s.kpis.map((x) => {
+      const st = statusOf(x.def, x.actual, x.target);
+      const ch = changeOf(x.def, x.actual, x.prev);
+      const open = state.kpi === x.id;
+      return '<button type="button" class="sp-kpi" data-kpi="' + x.id + '" aria-expanded="' + open + '" aria-controls="sp-kpidetail" aria-label="' + esc(kpiLabel(x, P) + ': ' + fmtValue(x.def.format, x.actual) + ', ' + STATUS_LABEL[st] + ', target ' + fmtValue(x.def.format, x.target)) + '">' +
+        '<div class="sp-kpi__top"><span class="sp-kpi__label">' + esc(kpiLabel(x, P)) + '</span>' + statusChip(st) + '</div>' +
+        '<div class="sp-kpi__value">' + esc(fmtValue(x.def.format, x.actual)) + '</div>' +
+        '<div class="sp-kpi__target">Target ' + esc(fmtValue(x.def.format, x.target)) + (x.def.suffix ? ' ' + esc(x.def.suffix) : '') + '</div>' +
+        '<div class="sp-kpi__foot"><div class="sp-kpi__lines">' +
+          '<span class="sp-delta ' + (st === 'above' || st === 'on' ? 'is-good' : 'is-bad') + '">' + esc(varianceText(x.def, x.actual, x.target)) + '</span>' +
+          '<span>' + deltaHTML(ch, 'vs ' + P.compare) + '</span></div>' +
+          sparkSVG(x.history, x.def, st) + '</div></button>';
+    }).join('');
+    renderKpiDetail();
+  }
+
+  function renderKpiDetail() {
+    const box = $('sp-kpidetail');
+    const x = state.kpi && state.snap.kpis.find((k) => k.id === state.kpi);
+    if (!x) { box.innerHTML = ''; return; }
+    const P = state.snap.period, st = statusOf(x.def, x.actual, x.target), ch = changeOf(x.def, x.actual, x.prev);
+    const section = { sales: 'sales', labour: 'workforce', csat: 'departments', tasks: 'ops', osa: 'departments', online: 'departments', loss: 'departments', compliance: 'ops' }[x.id];
+    box.innerHTML = '<div class="sp-kpidetail" id="sp-kpidetail-panel" role="region" aria-label="' + esc(x.def.label) + ' details">' +
+      '<div class="sp-kpidetail__head"><div class="sp-kpidetail__title">' + esc(kpiLabel(x, P)) + '</div>' + statusChip(st) +
+      '<button type="button" class="sp-close" data-action="close-kpi" aria-label="Close details"><span>' + ICON.x + '</span></button></div>' +
+      '<div class="sp-kpidetail__grid"><div>' +
+        '<div class="sp-figs">' +
+          fig('Actual', fmtValue(x.def.format, x.actual), '<span class="sp-delta ' + (st === 'above' || st === 'on' ? 'is-good' : 'is-bad') + '">' + esc(varianceText(x.def, x.actual, x.target)) + '</span>') +
+          fig('Target', fmtValue(x.def.format, x.target), x.def.suffix ? esc(x.def.suffix) : '') +
+          fig(cap(P.compare), fmtValue(x.def.format, x.prev), deltaHTML(ch)) +
+        '</div>' +
+        '<p class="sp-kpidetail__text">' + esc(x.def.description) + '</p>' +
+        '<div class="sp-actions" style="margin-top:12px"><button type="button" class="sp-btn sp-btn--ghost" data-goto="' + section + '">' + ICON.arrow + 'Go to related section</button></div>' +
+      '</div><div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Trend over the last 6 ' + esc(trendUnit(P.key)) + '</span>' +
+        '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Actual</span><span><span class="sp-key sp-key--target"></span>Target</span></span></div>' +
+        '<div class="sp-plot" data-chart="trend" tabindex="0" role="img" aria-label="' + esc(x.def.label + ' trend') + '"></div>' +
+        '<div class="sp-chart__hint">Tap or hover a bar for details</div></div></div></div>';
+    drawChart('trend');
+  }
+  const trendUnit = (k) => ({ today: 'same weekdays', yesterday: 'same weekdays', thisWeek: 'weeks', lastWeek: 'weeks', thisMonth: 'months' }[k]);
+  const fig = (label, value, sub) => '<div class="sp-fig"><div class="sp-fig__label">' + esc(label) + '</div><div class="sp-fig__value">' + esc(value) + '</div>' + (sub ? '<div class="sp-fig__sub">' + sub + '</div>' : '') + '</div>';
+
+  /* ========================================================================
+     7. Rendering — collapsible sections
+     ======================================================================== */
+  const SECTIONS = [
+    { id: 'attention', title: 'Requires your attention' },
+    { id: 'sales', title: 'Sales performance' },
+    { id: 'departments', title: 'Department performance' },
+    { id: 'ops', title: 'Operational execution' },
+    { id: 'workforce', title: 'Workforce', pair: 'a' },
+    { id: 'benchmark', title: 'Regional benchmarking', pair: 'b' }
+  ];
+
+  function sectionShell(sec, sub, badge, body) {
+    const collapsed = state.collapsed[sec.id];
+    return '<section class="sp-section' + (collapsed ? ' is-collapsed' : '') + '" id="sp-sec-' + sec.id + '" aria-labelledby="sp-h-' + sec.id + '">' +
+      '<button type="button" class="sp-section__head" data-toggle="' + sec.id + '" aria-expanded="' + !collapsed + '" aria-controls="sp-body-' + sec.id + '">' +
+      '<h2 class="sp-section__title" id="sp-h-' + sec.id + '">' + esc(sec.title) + (sub ? '<span class="sp-section__sub">' + sub + '</span>' : '') + '</h2>' +
+      (badge ? '<span class="sp-section__badge">' + badge + '</span>' : '') +
+      '<span class="sp-chev">' + ICON.chev + '</span></button>' +
+      '<div class="sp-section__body" id="sp-body-' + sec.id + '">' + body + '</div></section>';
+  }
+
+  function renderSections() {
+    const html = SECTIONS.filter((s) => !s.pair).map((s) => RENDER[s.id](s)).join('') +
+      '<div class="sp-pair">' + SECTIONS.filter((s) => s.pair).map((s) => RENDER[s.id](s)).join('') + '</div>';
+    $('sp-sections').innerHTML = html;
+    drawChart('sales');
+    drawChart('cumulative');
+  }
+
+  function linkBtn(key, label, icon) {
+    const url = (CONFIG.links || {})[key];
+    if (url) return '<a class="sp-btn" href="' + esc(url) + '" target="' + esc(CONFIG.linkTarget || '_top') + '" rel="noopener">' + (icon || ICON.ext) + esc(label) + '</a>';
+    const hint = state.placeholderHint === key;
+    return '<button type="button" class="sp-btn is-placeholder" data-placeholder="' + key + '" aria-describedby="sp-hint-' + key + '">' + (icon || ICON.ext) + esc(label) + '</button>' +
+      (hint ? '<span class="sp-hint" id="sp-hint-' + key + '" role="status">Link placeholder. Set <code>links.' + esc(key) + '</code> in the widget configuration to point to the Staffbase page.</span>' : '');
+  }
+  function actionBtn(a) {
+    if (a.type === 'link') return linkBtn(a.key, a.label);
+    return '<button type="button" class="sp-btn" data-go="' + a.type + ':' + a.id + '">' + ICON.arrow + esc(a.label) + '</button>';
+  }
+
+  const RENDER = {
+    attention(sec) {
+      const list = state.insights;
+      const high = list.filter((i) => i.priority === 'high').length;
+      const LIMIT = 4;
+      const shown = state.showAllInsights ? list : list.slice(0, LIMIT);
+      let body;
+      if (!list.length) {
+        body = '<div class="sp-allclear"><span class="sp-insight__icon">' + ICON.check + '</span>Everything is on track for ' + esc(periodPhrase(state.snap.period)) + '.</div>';
+      } else {
+        body = '<ul class="sp-insights">' + shown.map((i) => {
+          const open = state.insight === i.id;
+          return '<li class="sp-insight sp-prio--' + i.priority + (open ? ' is-open' : '') + '">' +
+            '<button type="button" class="sp-insight__btn" data-insight="' + esc(i.id) + '" aria-expanded="' + open + '">' +
+            '<span class="sp-insight__icon">' + (i.priority === 'low' ? ICON.info : i.priority === 'medium' ? ICON.flag : ICON.alert) + '</span>' +
+            '<span class="sp-insight__body"><span class="sp-insight__title">' + esc(i.title) + '</span>' +
+            '<span class="sp-insight__meta"><span class="sp-pill sp-pill--' + i.priority + '">' + cap(i.priority) + ' priority</span><span>' + esc(i.area) + '</span><span>· ' + esc(i.metric) + '</span></span></span>' +
+            '<span class="sp-insight__chev">' + ICON.chev + '</span></button>' +
+            (open ? '<div class="sp-insight__detail"><p>' + esc(i.detail) + '</p><div class="sp-figs">' + i.figs.map((f) => fig(f.label, f.value, f.sub ? esc(f.sub) : '')).join('') + '</div>' +
+              '<div class="sp-actions">' + i.actions.map(actionBtn).join('') + '</div></div>' : '') +
+            '</li>';
+        }).join('') + '</ul>' +
+        (list.length > LIMIT ? '<div class="sp-more"><button type="button" class="sp-btn sp-btn--ghost" data-action="toggle-insights">' + (state.showAllInsights ? 'Show fewer' : 'Show all ' + list.length) + '</button></div>' : '');
+      }
+      const badge = high ? '<span class="sp-status sp-status--critical">' + ICON.alert + high + ' high</span>' : (list.length ? '<span class="sp-status sp-status--below">' + list.length + ' to review</span>' : '<span class="sp-status sp-status--above">' + ICON.check + 'All clear</span>');
+      return sectionShell(sec, esc(list.length + ' item' + (list.length === 1 ? '' : 's') + ' · sorted by priority'), badge, body);
+    },
+
+    sales(sec) {
+      const s = state.snap, S = s.sales, P = s.period, def = DATA.metrics.sales;
+      const st = statusOf(def, S.actual, S.target);
+      const chSales = changeOf(def, S.actual, S.prev);
+      const chTx = changeOf({ format: 'currency', better: 'higher' }, S.transactions, S.prevTransactions);
+      const chBasket = changeOf({ format: 'currency', better: 'higher' }, S.basket, S.prevBasket);
+      const stat = (label, value, sub) => '<div class="sp-fig"><div class="sp-fig__label">' + esc(label) + '</div><div class="sp-fig__value">' + esc(value) + '</div><div class="sp-fig__sub">' + sub + '</div></div>';
+      const body = '<div class="sp-stats">' +
+        stat('Actual sales', fmtMoney(S.actual), statusChip(st)) +
+        stat('Target' + (P.current ? ' to date' : ''), fmtMoney(S.target), P.current ? '<span class="sp-muted">' + esc(cap(P.key === 'today' ? 'day' : P.key === 'thisWeek' ? 'week' : 'month')) + ' ' + esc(fmtMoneyK(S.fullTarget)) + ' · on pace for ' + esc(fmtMoneyK(S.actual / S.target * S.fullTarget)) + '</span>' : '<span class="sp-muted">' + esc(P.detail) + '</span>') +
+        stat('Variance to target', fmtSigned((S.actual / S.target - 1) * 100, '%'), '<span class="sp-muted">' + esc((S.actual >= S.target ? '+' : '−') + fmtMoney(Math.abs(S.actual - S.target))) + '</span>') +
+        stat('vs ' + P.compare, chSales ? chSales.text : '—', '<span class="sp-muted">' + esc(fmtMoney(S.prev)) + '</span>') +
+        stat('Transactions', NF.int.format(Math.round(S.transactions)), deltaHTML(chTx)) +
+        stat('Average basket', NF.aud2.format(S.basket), deltaHTML(chBasket)) +
+        '</div><div class="sp-charts">' +
+        '<div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Sales by ' + (P.granularity === 'hour' ? 'hour' : 'day') + '</span>' +
+          '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Actual</span><span><span class="sp-key sp-key--target"></span>Target</span><span><span class="sp-key sp-key--prev"></span>' + esc(cap(P.compare)) + '</span>' + (P.current ? '<span><span class="sp-key sp-key--future"></span>Still to trade</span>' : '') + '</span></div>' +
+          '<div class="sp-plot" data-chart="sales" tabindex="0" role="img" aria-label="Sales by ' + (P.granularity === 'hour' ? 'hour' : 'day') + ' chart. Use left and right arrow keys to read values."></div>' +
+          '<div class="sp-chart__hint">Tap, hover or use arrow keys for details</div></div>' +
+        '<div class="sp-chart"><div class="sp-chart__head"><span class="sp-chart__title">Progress to target</span>' +
+          '<span class="sp-legend"><span><span class="sp-key sp-key--actual"></span>Cumulative sales</span><span><span class="sp-key sp-key--target"></span>Target</span><span><span class="sp-key sp-key--prev"></span>' + esc(cap(P.compare)) + '</span></span></div>' +
+          '<div class="sp-plot" data-chart="cumulative" tabindex="0" role="img" aria-label="Cumulative sales against target chart. Use left and right arrow keys to read values."></div>' +
+          '<div class="sp-chart__hint">Tap, hover or use arrow keys for details</div></div>' +
+        '</div>';
+      return sectionShell(sec, esc(P.label + ' · ' + P.range), statusChip(st, fmtSigned((S.actual / S.target - 1) * 100, '%') + ' vs target'), body);
+    },
+
+    departments(sec) {
+      const D = state.snap.departments;
+      const rows = D.map((d) => deptView(d));
+      const flagged = rows.filter((r) => r.status === 'critical' || r.status === 'below').length;
+      const table = '<table class="sp-dtable"><caption class="sp-sr">Department performance for ' + esc(state.snap.period.label) + '</caption><thead><tr>' +
+        '<th scope="col">Department</th><th scope="col">Sales vs target</th><th scope="col" class="sp-col-num">Tasks</th><th scope="col" class="sp-col-key">Key measures</th><th scope="col">Status</th><th scope="col" class="sp-col-num">Open actions</th></tr></thead><tbody>' +
+        rows.map((r) => {
+          const open = state.dept === r.d.id;
+          return '<tr class="sp-drow' + (open ? ' is-open' : '') + '" data-dept-row="' + r.d.id + '">' +
+            '<td><button type="button" class="sp-dname" data-dept="' + r.d.id + '" aria-expanded="' + open + '"><span class="sp-chev">' + ICON.chev + '</span><span class="sp-dot" style="background:' + r.d.color + '"></span>' + esc(r.d.name) + '</button></td>' +
+            '<td>' + r.salesCell + '</td>' +
+            '<td class="sp-col-num"><div class="sp-cell-main">' + fmtPct(r.d.tasks) + '</div></td>' +
+            '<td class="sp-col-key"><div class="sp-chips">' + r.chips + '</div></td>' +
+            '<td>' + statusChip(r.status) + '</td>' +
+            '<td class="sp-col-num"><span class="sp-count' + (r.overdue ? ' is-alert' : '') + '" title="' + r.d.items.length + ' open, ' + r.overdue + ' overdue">' + r.d.items.length + '</span></td></tr>' +
+            (open ? '<tr class="sp-ddetail"><td colspan="6">' + deptDetail(r) + '</td></tr>' : '');
+        }).join('') + '</tbody></table>';
+      const cards = '<div class="sp-dcards">' + rows.map((r) => {
+        const open = state.dept === r.d.id;
+        return '<div class="sp-dcard' + (open ? ' is-open' : '') + '">' +
+          '<button type="button" class="sp-dcard__head" data-dept="' + r.d.id + '" aria-expanded="' + open + '">' +
+          '<span class="sp-dcard__top"><span class="sp-dot" style="background:' + r.d.color + '"></span><span class="sp-dcard__name">' + esc(r.d.name) + '</span><span class="sp-chev">' + ICON.chev + '</span></span>' +
+          '<span class="sp-dcard__tags">' + statusChip(r.status) + '<span class="sp-count' + (r.overdue ? ' is-alert' : '') + '">' + r.d.items.length + ' open</span></span>' +
+          '<span class="sp-dcard__line">' + r.cardLine + '</span></button>' +
+          (open ? '<div class="sp-dcard__body">' + deptDetail(r) + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+      return sectionShell(sec, esc(D.length + ' departments'), flagged ? '<span class="sp-status sp-status--below">' + ICON.down + flagged + ' need attention</span>' : '', table + cards);
+    },
+
+    ops(sec) {
+      const O = state.snap.ops;
+      const total = sum(O.map((o) => o.total)), done = sum(O.map((o) => o.completed)), overdue = sum(O.map((o) => o.overdue));
+      const past = O[0].past;
+      const tiles = '<div class="sp-optiles">' + O.map((o) => {
+        const pct = o.completed / o.total * 100;
+        const st = pct >= 99.95 ? 'above' : o.overdue > 0 && (o.compliance || pct < 94) ? 'critical' : pct < 98 ? 'below' : 'on';
+        const open = state.opsCat === o.id;
+        return '<button type="button" class="sp-optile" data-ops="' + o.id + '" aria-expanded="' + open + '" aria-label="' + esc(o.name + ': ' + o.completed + ' of ' + o.total + ' complete, ' + o.overdue + (past ? ' not completed' : ' overdue')) + '">' +
+          '<span class="sp-optile__name">' + esc(o.name) + '</span>' +
+          '<span class="sp-optile__nums"><span class="sp-optile__pct">' + fmtPct(pct) + '</span><span class="sp-optile__count">' + o.completed + ' / ' + o.total + '</span></span>' +
+          '<span class="sp-bar' + (st === 'critical' ? ' is-critical' : st === 'below' ? ' is-below' : '') + '"><span style="width:' + pct.toFixed(1) + '%"></span></span>' +
+          '<span class="sp-optile__foot">' + (o.overdue ? '<span class="sp-pill sp-pill--high">' + o.overdue + (past ? ' missed' : ' overdue') + '</span>' : '') +
+          (!past && o.outstanding - o.overdue > 0 ? '<span class="sp-pill sp-pill--medium">' + (o.outstanding - o.overdue) + ' due</span>' : '') +
+          (!o.outstanding ? '<span class="sp-pill" style="background:var(--green-weak);color:var(--green-ink)">' + ICON.check + 'Complete</span>' : '') + '</span></button>';
+      }).join('') + '</div>';
+      let detail = '';
+      const o = state.opsCat && O.find((x) => x.id === state.opsCat);
+      if (o) {
+        detail = '<div class="sp-opdetail" id="sp-opdetail"><div class="sp-opdetail__head"><div class="sp-opdetail__title">' + esc(o.name) + '</div>' +
+          '<button type="button" class="sp-close" data-action="close-ops" aria-label="Close ' + esc(o.name) + '"><span>' + ICON.x + '</span></button></div>' +
+          '<div class="sp-figs">' + fig('Completed', String(o.completed), '<span class="sp-muted">of ' + o.total + ' assigned</span>') +
+          fig(past ? 'Not completed' : 'Outstanding', String(o.outstanding), past ? '' : '<span class="sp-muted">' + (o.outstanding - o.overdue) + ' still due today</span>') +
+          fig(past ? 'Missed' : 'Overdue', String(o.overdue), '') + '</div>' +
+          (o.items.length ? '<div class="sp-subhead">' + (past ? 'Not completed' : 'Open activities') + '</div>' + taskList(o.items, o.more, true) : '<div class="sp-empty">' + ICON.check + ' All ' + esc(o.name.toLowerCase()) + ' complete for ' + esc(periodPhrase(state.snap.period)) + '.</div>') +
+          '<div class="sp-actions">' + linkBtn('tasks', 'Open task list') + '</div></div>';
+      }
+      return sectionShell(sec, esc(NF.int.format(done) + ' of ' + NF.int.format(total) + ' activities complete'), overdue ? '<span class="sp-status sp-status--critical">' + ICON.alert + overdue + (past ? ' missed' : ' overdue') + '</span>' : statusChip('above', 'On track'), tiles + detail);
+    },
+
+    workforce(sec) {
+      const w = state.snap.workforce, P = state.snap.period;
+      const lbDef = DATA.metrics.labour, lbSt = statusOf(lbDef, w.labourPct, w.labourBudget);
+      const hoursPct = w.actual / w.planned * 100;
+      const tile = (label, value, sub, bar) => '<div class="sp-wtile"><div class="sp-fig__label">' + esc(label) + '</div><div class="sp-fig__value">' + esc(value) + '</div>' + (sub ? '<div class="sp-fig__sub">' + sub + '</div>' : '') + (bar || '') + '</div>';
+      const bar = (pct, st) => '<div class="sp-bar' + (st === 'critical' ? ' is-critical' : st === 'below' ? ' is-below' : '') + '"><span style="width:' + clamp(pct, 0, 100).toFixed(1) + '%"></span></div>';
+      const trSt = w.training >= w.targets.training ? 'on' : w.targets.training - w.training > 5 ? 'critical' : 'below';
+      const cvSt = w.coverage >= w.targets.coverage ? 'on' : w.targets.coverage - w.coverage > 5 ? 'critical' : 'below';
+      const body = '<div class="sp-wtiles">' +
+        tile(w.rosteredLabel, w.rostered + ' of ' + w.team, '<span class="sp-muted">' + w.onLeave + ' on leave</span>') +
+        tile('Labour hours', NF.one.format(w.actual) + 'h', '<span class="sp-muted">' + NF.one.format(w.planned) + 'h planned · ' + fmtSigned(hoursPct - 100, '%') + '</span>', bar(Math.min(hoursPct, 100), hoursPct > 102 ? 'below' : 'on')) +
+        tile('Labour cost', fmtPct(w.labourPct), statusChip(lbSt, 'Budget ' + fmtPct(w.labourBudget))) +
+        tile('Unfilled shifts', String(w.unfilled), w.unfilled ? '<span class="sp-delta is-bad">' + ICON.alert + 'Need cover</span>' : '<span class="sp-delta is-good">' + ICON.check + 'All filled</span>') +
+        tile('Coverage vs plan', fmtPct(w.coverage), '<span class="sp-muted">Target ' + fmtPct(w.targets.coverage) + '</span>', bar(w.coverage, cvSt)) +
+        tile('Mandatory training', fmtPct(w.training), '<span class="sp-muted">Target ' + fmtPct(w.targets.training) + '</span>', bar(w.training, trSt)) +
+        tile('Open acknowledgements', String(w.acks), '<span class="sp-muted">Team members yet to acknowledge updates</span>') +
+        '</div><div class="sp-actions">' + linkBtn('roster', 'View Team Roster') + linkBtn('training', 'Training') + linkBtn('communications', 'Team updates') + linkBtn('recognition', 'Recognise the team') + '</div>';
+      return sectionShell(sec, esc(P.label), w.unfilled ? '<span class="sp-status sp-status--below">' + w.unfilled + ' unfilled</span>' : '', body);
+    },
+
+    benchmark(sec) {
+      const B = state.snap.benchmarks;
+      const above = B.filter((b) => b.store >= b.region).length;
+      const body = '<div class="sp-bench">' + B.map((b) => {
+        const diff = b.store - b.region;
+        const better = diff >= 0;
+        const fmtB = (v) => b.unit === 'pct-signed' ? fmtSigned(v, '%') : fmtPct(v);
+        let lo, hi;
+        if (b.unit === 'pct-signed') { lo = Math.min(0, b.store, b.region); hi = Math.max(b.store, b.region) * 1.25 || 1; }
+        else { lo = Math.floor(Math.min(b.store, b.region) - 8); hi = 100; }
+        const w = (v) => clamp((v - lo) / (hi - lo) * 100, 2, 100).toFixed(1);
+        return '<div class="sp-bench__row"><div class="sp-bench__top"><span class="sp-bench__label">' + esc(b.label) + '</span>' +
+          statusChip(better ? (Math.abs(diff) < 0.05 ? 'on' : 'above') : 'below', (better ? (Math.abs(diff) < 0.05 ? 'Level with region' : NF.one.format(Math.abs(round1(diff))) + ' pts above region') : NF.one.format(Math.abs(round1(diff))) + ' pts below region')) + '</div>' +
+          '<div class="sp-bench__bars"><span class="sp-bench__who">Store</span><span class="sp-bench__track"><span class="sp-bench__fill sp-bench__fill--store" style="display:block;width:' + w(b.store) + '%"></span></span><span class="sp-bench__val">' + esc(fmtB(b.store)) + '</span>' +
+          '<span class="sp-bench__who">Region</span><span class="sp-bench__track"><span class="sp-bench__fill sp-bench__fill--region" style="display:block;width:' + w(b.region) + '%"></span></span><span class="sp-bench__val">' + esc(fmtB(b.region)) + '</span></div></div>';
+      }).join('') + '</div>';
+      return sectionShell(sec, esc(state.snap.meta.region + ' average'), '<span class="sp-status sp-status--on">' + above + ' of ' + B.length + ' above</span>', body);
+    }
+  };
+
+  const DEPT_TASK_TARGET = DATA.departmentTaskTarget || 95;
+  function deptView(d) {
+    const statuses = [];
+    let salesCell = '<span class="sp-muted">Not a sales department</span>', cardLine = '';
+    if (d.sales) {
+      const def = DATA.metrics.sales;
+      const st = statusOf(def, d.sales.actual, d.sales.target);
+      statuses.push(st);
+      const v = (d.sales.actual / d.sales.target - 1) * 100;
+      salesCell = '<div class="sp-cell-main">' + fmtMoney(d.sales.actual) + '</div><div class="sp-cell-sub"><span class="sp-delta ' + (v >= -0.5 ? 'is-good' : 'is-bad') + '">' + (v >= 0 ? ICON.up : ICON.down) + esc(fmtSigned(v, '%')) + '</span> <span class="sp-muted">vs ' + esc(fmtMoneyK(d.sales.target)) + '</span></div>';
+      cardLine = 'Sales ' + esc(fmtMoneyK(d.sales.actual)) + ' · ' + esc(fmtSigned(v, '%')) + ' vs target';
+    }
+    const chips = d.metrics.map((m) => {
+      const st = statusOf(m, m.actual, m.target);
+      statuses.push(st);
+      return '<span class="sp-mchip' + (st === 'critical' ? ' is-critical' : st === 'below' ? ' is-below' : '') + '" title="' + esc(m.label + ': ' + fmtValue(m.format, m.actual) + ' vs ' + fmtValue(m.format, m.target) + ' target') + '">' + STATUS_ICON[st] + esc(shortLabel(m) + ' ' + fmtValue(m.format === 'cartons' ? 'num' : m.format, m.actual)) + '</span>';
+    }).join('');
+    const taskSt = d.tasks >= DEPT_TASK_TARGET ? 'on' : d.tasks < DEPT_TASK_TARGET - 6 ? 'critical' : 'below';
+    statuses.push(taskSt);
+    if (!d.sales) { const m = d.metrics[0]; cardLine = esc(m.label + ' ' + fmtValue(m.format, m.actual)) + ' · tasks ' + fmtPct(d.tasks); }
+    else cardLine += ' · tasks ' + fmtPct(d.tasks);
+    const overdue = d.items.filter((i) => i.status === 'overdue' || i.status === 'missed').length;
+    return { d, status: worst(statuses), salesCell, chips, cardLine, overdue, taskSt };
+  }
+  function shortLabel(m) {
+    return { csat: 'CSAT', wait: 'Wait', sco: 'Self-serve', avail: 'Availability', waste: 'Wastage', prod: 'Production', fsc: 'Food safety', shelf: 'Shelf', promo: 'Promo', replen: 'Replen', cartons: 'Cartons', fulfil: 'Fulfilment', pick: 'Picking', ontime: 'On-time' }[m.id] || m.label;
+  }
+
+  function deptDetail(r) {
+    const d = r.d;
+    const tiles = [];
+    if (d.sales) {
+      const def = DATA.metrics.sales, st = statusOf(def, d.sales.actual, d.sales.target);
+      const ch = changeOf(def, d.sales.actual, d.sales.prev);
+      tiles.push(mtile('Sales', fmtMoney(d.sales.actual), st, 'Target ' + fmtMoney(d.sales.target) + ' · ' + (ch ? ch.text : '') + ' vs ' + state.snap.period.compare));
+    }
+    d.metrics.forEach((m) => {
+      const st = statusOf(m, m.actual, m.target);
+      tiles.push(mtile(m.label, fmtValue(m.format, m.actual), st, 'Target ' + fmtValue(m.format, m.target) + (m.suffix ? ' ' + m.suffix : '') + ' · ' + varianceText(m, m.actual, m.target)));
+    });
+    tiles.push(mtile('Task completion', fmtPct(d.tasks), r.taskSt, 'Target ' + fmtPct(DEPT_TASK_TARGET)));
+    return '<div class="sp-ddetail__grid">' + tiles.join('') + '</div>' +
+      '<div class="sp-subhead">Outstanding actions (' + d.items.length + ')</div>' +
+      (d.items.length ? taskList(d.items, 0, false) : '<div class="sp-tasks"><div class="sp-empty">' + ICON.check + ' No outstanding actions.</div></div>') +
+      '<div class="sp-actions">' + (d.items.length ? '<button type="button" class="sp-btn sp-btn--ghost" data-go="section:ops">' + ICON.arrow + 'View operational execution</button>' : '') + linkBtn('communications', 'Message the team') + '</div>';
+  }
+  const mtile = (label, value, st, sub) => '<div class="sp-mtile"><div class="sp-mtile__label">' + esc(label) + '</div><div class="sp-mtile__value">' + esc(value) + ' <span class="sp-status sp-status--' + st + '" title="' + STATUS_LABEL[st] + '">' + STATUS_ICON[st] + '<span class="sp-sr">' + STATUS_LABEL[st] + '</span></span></div><div class="sp-mtile__sub">' + esc(sub) + '</div></div>';
+
+  function taskList(items, more, showDept) {
+    const LIMIT = 6;
+    const shown = items.slice(0, LIMIT);
+    const extra = items.length - shown.length + (more || 0);
+    return '<ul class="sp-tasks">' + shown.map((i) => {
+      const label = i.status === 'overdue' ? 'Overdue' : i.status === 'missed' ? 'Not completed' : 'Due';
+      const cls = i.status === 'overdue' ? 'high' : i.status === 'missed' ? 'high' : 'medium';
+      return '<li class="sp-task sp-task--' + i.status + '"><span class="sp-task__icon">' + (i.status === 'due' ? ICON.clock : ICON.alert) + '</span>' +
+        '<span class="sp-task__body"><span class="sp-task__title" style="display:block">' + esc(i.title) + '</span><span class="sp-task__meta" style="display:block">' +
+        esc((showDept ? i.deptName + ' · ' : (i.category ? i.category + ' · ' : '')) + i.when) + '</span></span>' +
+        '<span class="sp-task__status"><span class="sp-pill sp-pill--' + cls + '">' + label + '</span></span></li>';
+    }).join('') + (extra > 0 ? '<li class="sp-task sp-task--more">+ ' + extra + ' more not shown</li>' : '') + '</ul>';
+  }
+
+  /* ========================================================================
+     8. Charts (inline SVG, sized to their container, tap/hover/keyboard)
+     ======================================================================== */
+  function chartData(kind) {
+    const s = state.snap, S = s.sales, P = s.period;
+    if (kind === 'sales') return { type: 'bars', buckets: S.buckets, P };
+    if (kind === 'cumulative') {
+      let ca = 0, ct = 0, cp = 0, stop = false;
+      const pts = S.buckets.map((b) => {
+        ct += b.target;
+        // Full previous-period days here, so the grey line ends at the previous period's total.
+        if (b.prevFull != null) cp += b.prevFull;
+        if (b.actual == null || stop) { stop = true; return { label: b.label, longLabel: b.longLabel, actual: null, target: ct, prev: b.prevFull != null ? cp : null }; }
+        ca += b.actual;
+        const tToDate = ct - b.target + b.targetToDate;
+        return { label: b.label, longLabel: b.longLabel, actual: ca, target: ct, targetToDate: tToDate, prev: b.prevFull != null ? cp : null };
+      });
+      return { type: 'line', points: pts, P };
+    }
+    // KPI trend
+    const x = s.kpis.find((k) => k.id === state.kpi);
+    const labels = trendLabels(P.key);
+    return { type: 'trend', values: x.history, target: x.target, def: x.def, labels, x };
+  }
+  function trendLabels(key) {
+    const T = startOfDay(new Date());
+    const out = [];
+    for (let i = 5; i >= 0; i--) {
+      if (key === 'today') out.push(i === 0 ? 'Today' : DF.dm.format(addDays(T, -7 * i)));
+      else if (key === 'yesterday') out.push(DF.dm.format(addDays(T, -1 - 7 * i)));
+      else if (key === 'thisWeek' || key === 'lastWeek') { const m = addDays(mondayOf(T), -7 * (i + (key === 'lastWeek' ? 1 : 0))); out.push('Wk ' + DF.dm.format(m)); }
+      else out.push(new Intl.DateTimeFormat(LOCALE, { month: 'short' }).format(new Date(T.getFullYear(), T.getMonth() - i, 1)));
+    }
+    return out;
+  }
+
+  function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; }
+
+  function drawChart(kind) {
+    const el = root.querySelector('[data-chart="' + kind + '"]');
+    if (!el || !el.offsetParent) return;
+    const W = Math.max(200, Math.floor(el.clientWidth));
+    const H = kind === 'trend' ? 150 : (W < 420 ? 190 : 220);
+    const cd = chartData(kind);
+    const pad = { l: 46, r: 8, t: 12, b: 26 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    let n, maxV, minV = 0, fmtAxis;
+    if (cd.type === 'bars') { n = cd.buckets.length; maxV = niceMax(Math.max.apply(null, cd.buckets.map((b) => Math.max(b.actual || 0, b.target, b.prev || 0))) * 1.08); fmtAxis = fmtMoneyK; }
+    else if (cd.type === 'line') { n = cd.points.length; maxV = niceMax(Math.max.apply(null, cd.points.map((p) => Math.max(p.actual || 0, p.target, p.prev || 0)))); fmtAxis = fmtMoneyK; }
+    else {
+      n = cd.values.length;
+      const all = cd.values.concat([cd.target]);
+      if (cd.def.format === 'currency') { maxV = niceMax(Math.max.apply(null, all) * 1.1); fmtAxis = fmtMoneyK; }
+      else { const lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); const spanV = Math.max(hi - lo, 1); minV = Math.max(0, Math.floor((lo - spanV * 0.6) * 2) / 2); maxV = Math.ceil((hi + spanV * 0.4) * 2) / 2; fmtAxis = (v) => NF.one.format(v) + '%'; }
+    }
+    const y = (v) => pad.t + ih - (v - minV) / (maxV - minV) * ih;
+    const step = iw / n;
+    const xc = (i) => pad.l + step * i + step / 2;
+    let g = '';
+    // grid + y labels
+    for (let i = 0; i <= 3; i++) {
+      const v = minV + (maxV - minV) * i / 3, yy = y(v).toFixed(1);
+      g += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="#ececf1"/>' +
+        '<text x="' + (pad.l - 6) + '" y="' + yy + '" dy="3.5" text-anchor="end" font-size="11" fill="#6c6c70">' + esc(fmtAxis(v)) + '</text>';
+    }
+    // x labels, thinned so they don't collide
+    const labels = cd.type === 'bars' ? cd.buckets.map((b) => b.label) : cd.type === 'line' ? cd.points.map((p) => p.label) : cd.labels;
+    const every = Math.max(1, Math.ceil(38 / step));
+    labels.forEach((lab, i) => { if (i % every === 0 || (cd.type === 'trend')) g += '<text x="' + xc(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#6c6c70">' + esc(cd.type === 'trend' && step < 46 ? lab.replace('Wk ', '') : lab) + '</text>'; });
+
+    const sel = state.chartSel[kind];
+    if (cd.type === 'bars') {
+      const bw = Math.max(3, Math.min(28, step * 0.62));
+      let prevPath = '';
+      cd.buckets.forEach((b, i) => {
+        const x0 = xc(i) - bw / 2;
+        if (b.closed) { g += '<text x="' + xc(i).toFixed(1) + '" y="' + (pad.t + ih - 6) + '" text-anchor="middle" font-size="10" fill="#a1a1a6">Closed</text>'; return; }
+        if (b.future || b.actual == null) {
+          g += '<rect x="' + x0.toFixed(1) + '" y="' + y(b.target).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (pad.t + ih - y(b.target)).toFixed(1) + '" rx="3" fill="#fff" stroke="#c7c7cc" stroke-dasharray="3 3"/>';
+        } else {
+          const hit = b.actual >= (b.targetToDate || b.target) * 0.995;
+          g += '<rect x="' + x0.toFixed(1) + '" y="' + y(b.actual).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, pad.t + ih - y(b.actual)).toFixed(1) + '" rx="3" fill="var(--accent)" opacity="' + (sel == null || sel === i ? 1 : 0.45) + '"/>';
+          void hit;
+        }
+        const ty = y(b.target).toFixed(1);
+        g += '<line x1="' + (x0 - 2).toFixed(1) + '" x2="' + (x0 + bw + 2).toFixed(1) + '" y1="' + ty + '" y2="' + ty + '" stroke="#1c1c1e" stroke-width="2" stroke-dasharray="3 2"/>';
+        if (b.prev != null) prevPath += (prevPath ? 'L' : 'M') + xc(i).toFixed(1) + ',' + y(b.prev).toFixed(1);
+      });
+      if (prevPath) g += '<path d="' + prevPath + '" fill="none" stroke="#a1a1a6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if (cd.type === 'line') {
+      const line = (key, fromAll) => cd.points.map((p, i) => p[key] == null ? null : [xc(i), y(p[key])]).filter(Boolean).map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('');
+      const actualPts = cd.points.map((p, i) => p.actual == null ? null : [xc(i), y(p.actual)]).filter(Boolean);
+      if (actualPts.length) {
+        const area = 'M' + actualPts[0][0].toFixed(1) + ',' + (pad.t + ih) + actualPts.map((q) => 'L' + q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('') + 'L' + actualPts[actualPts.length - 1][0].toFixed(1) + ',' + (pad.t + ih) + 'Z';
+        g += '<path d="' + area + '" fill="var(--accent)" opacity=".08"/>';
+      }
+      g += '<path d="' + line('prev') + '" fill="none" stroke="#a1a1a6" stroke-width="2" stroke-linejoin="round"/>';
+      g += '<path d="' + line('target') + '" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-dasharray="5 4"/>';
+      g += '<path d="' + line('actual') + '" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+      if (actualPts.length) { const L = actualPts[actualPts.length - 1]; g += '<circle cx="' + L[0].toFixed(1) + '" cy="' + L[1].toFixed(1) + '" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2"/>'; }
+      if (sel != null && cd.points[sel]) { const xx = xc(sel).toFixed(1); g += '<line x1="' + xx + '" x2="' + xx + '" y1="' + pad.t + '" y2="' + (pad.t + ih) + '" stroke="#c7c7cc"/>'; if (cd.points[sel].actual != null) g += '<circle cx="' + xx + '" cy="' + y(cd.points[sel].actual).toFixed(1) + '" r="4.5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>'; }
+    } else {
+      const bw = Math.max(8, Math.min(34, step * 0.55));
+      cd.values.forEach((v, i) => {
+        const st = statusOf(cd.def, v, cd.def.format === 'currency' ? v / (1 + 0) : cd.target);
+        const col = i === n - 1 ? 'var(--accent)' : '#c7c7cc';
+        void st;
+        g += '<rect x="' + (xc(i) - bw / 2).toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, pad.t + ih - y(v)).toFixed(1) + '" rx="4" fill="' + col + '" opacity="' + (sel == null || sel === i ? 1 : 0.5) + '"/>';
+      });
+      if (cd.def.format !== 'currency') { const ty = y(cd.target).toFixed(1); g += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + ty + '" y2="' + ty + '" stroke="#1c1c1e" stroke-width="2" stroke-dasharray="5 4"/>'; }
+    }
+    // hit areas
+    for (let i = 0; i < n; i++) g += '<rect class="sp-hit" data-i="' + i + '" x="' + (pad.l + step * i).toFixed(1) + '" y="' + pad.t + '" width="' + step.toFixed(1) + '" height="' + ih + '" fill="transparent"/>';
+
+    el.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + g + '</svg><div class="sp-tip" role="status" aria-live="polite"></div>';
+    el._geom = { W, H, pad, step, n, kind };
+    if (sel != null) showTip(el, sel, false);
+  }
+
+  function tipHTML(kind, i) {
+    const cd = chartData(kind);
+    const row = (a, b) => '<div class="sp-tip__row"><span>' + esc(a) + '</span><span>' + esc(b) + '</span></div>';
+    if (cd.type === 'bars') {
+      const b = cd.buckets[i];
+      if (b.closed) return '<b>' + esc(b.longLabel) + '</b>Store closed';
+      const t = b.actual != null && b.targetToDate < b.target ? b.targetToDate : b.target;
+      let h = '<b>' + esc(b.longLabel) + '</b>';
+      if (b.actual == null) return h + row('Target', fmtMoney(b.target)) + (b.prev != null ? row(cap(cd.P.compare), fmtMoney(b.prev)) : '') + row('Status', 'Still to trade');
+      h += row('Actual', fmtMoney(b.actual)) + row(b.targetToDate < b.target ? 'Target to now' : 'Target', fmtMoney(t)) + row('Variance', fmtSigned((b.actual / t - 1) * 100, '%'));
+      if (b.prev != null) h += row(cap(cd.P.compare), fmtMoney(b.prev));
+      if (b.tx) h += row('Transactions', NF.int.format(Math.round(b.tx))) + row('Avg basket', NF.aud2.format(b.basket));
+      return h;
+    }
+    if (cd.type === 'line') {
+      const p = cd.points[i];
+      const live = /\((so far|in progress)\)/.test(p.longLabel);
+      let h = '<b>' + (live ? 'Up to now, ' : 'To end of ') + esc(p.longLabel.replace(/ \((so far|in progress)\)/, '')) + '</b>';
+      if (live && p.prev != null) h += '<div class="sp-tip__row"><span>' + esc(cap(cd.P.compare)) + ' figure is the full ' + (cd.P.granularity === 'hour' ? 'hour' : 'day') + '</span></div>';
+      if (p.actual != null) { const t = p.targetToDate != null ? p.targetToDate : p.target; h += row('Cumulative sales', fmtMoney(p.actual)) + row('Target', fmtMoney(t)) + row(p.actual >= t ? 'Ahead by' : 'Behind by', fmtMoney(Math.abs(p.actual - t))); }
+      else h += row('Target', fmtMoney(p.target));
+      if (p.prev != null) h += row(cap(cd.P.compare), fmtMoney(p.prev));
+      return h;
+    }
+    const v = cd.values[i];
+    return '<b>' + esc(cd.labels[i]) + (i === cd.values.length - 1 ? ' (selected)' : '') + '</b>' + row(cd.def.label, fmtValue(cd.def.format, v)) + (cd.def.format !== 'currency' ? row('Target', fmtValue(cd.def.format, cd.target)) : '');
+  }
+
+  function showTip(el, i, persist) {
+    const geo = el._geom; if (!geo) return;
+    const tip = el.querySelector('.sp-tip');
+    tip.innerHTML = tipHTML(geo.kind, i);
+    tip.classList.add('is-on');
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const cx = geo.pad.l + geo.step * i + geo.step / 2;
+    let left = cx - tw / 2;
+    left = clamp(left, 0, geo.W - tw);
+    let top = geo.pad.t - th - 6;
+    if (top < -th + 10) top = 4;
+    top = Math.max(-th - 4, top);
+    // keep the tooltip inside the chart box (no clipping by the widget edge)
+    if (top < 0) top = 2;
+    tip.style.transform = 'translate(' + left.toFixed(0) + 'px,' + top.toFixed(0) + 'px)';
+    if (persist !== false) { state.chartSel[geo.kind] = i; highlight(el, i); }
+  }
+  function highlight(el, i) {
+    const kind = el._geom.kind;
+    const prev = state.chartSel[kind];
+    state.chartSel[kind] = i;
+    drawChartKeepTip(el, kind, prev !== i);
+  }
+  function drawChartKeepTip(el, kind, changed) { if (changed) drawChart(kind); }
+  function hideTip(el) {
+    const tip = el.querySelector('.sp-tip'); if (tip) tip.classList.remove('is-on');
+    const kind = el._geom && el._geom.kind;
+    if (kind != null && state.chartSel[kind] != null) { state.chartSel[kind] = null; drawChart(kind); }
+  }
+
+  /* ========================================================================
+     9. Events
+     ======================================================================== */
+  function setPeriod(key) {
+    if (key === state.period) return;
+    state.period = key;
+    state.chartSel = {};
+    state.insight = null;
+    state.placeholderHint = null;
+    load();
+  }
+
+  function goTo(sectionId) {
+    if (state.collapsed[sectionId]) { state.collapsed[sectionId] = false; renderSections(); }
+    const el = $('sp-sec-' + sectionId);
+    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    const per = t.closest('[data-period]'); if (per) { setPeriod(per.dataset.period); return; }
+    const kpi = t.closest('[data-kpi]');
+    if (kpi) { state.kpi = state.kpi === kpi.dataset.kpi ? null : kpi.dataset.kpi; state.chartSel.trend = null; renderKpis(); if (state.kpi) { const p = $('sp-kpidetail-panel'); if (p && p.scrollIntoView && isCompact()) p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return; }
+    const act = t.closest('[data-action]');
+    if (act) {
+      const a = act.dataset.action;
+      if (a === 'close-kpi') { const id = state.kpi; state.kpi = null; renderKpis(); const b = root.querySelector('[data-kpi="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
+      else if (a === 'close-ops') { const id = state.opsCat; state.opsCat = null; renderSections(); const b = root.querySelector('[data-ops="' + id + '"]'); if (b) b.focus({ preventScroll: true }); }
+      else if (a === 'toggle-insights') { state.showAllInsights = !state.showAllInsights; renderSections(); }
+      return;
+    }
+    const tog = t.closest('[data-toggle]');
+    if (tog) { const id = tog.dataset.toggle; state.collapsed[id] = !state.collapsed[id]; renderSections(); const h = root.querySelector('[data-toggle="' + id + '"]'); if (h) h.focus({ preventScroll: true }); return; }
+    const ins = t.closest('[data-insight]');
+    if (ins) { state.insight = state.insight === ins.dataset.insight ? null : ins.dataset.insight; renderSections(); const b = root.querySelector('[data-insight="' + CSS.escape(ins.dataset.insight) + '"]'); if (b) b.focus({ preventScroll: true }); return; }
+    const dep = t.closest('[data-dept]') || (t.closest('[data-dept-row]') && !t.closest('.sp-ddetail') ? t.closest('[data-dept-row]') : null);
+    if (dep) { const id = dep.dataset.dept || dep.dataset.deptRow; state.dept = state.dept === id ? null : id; renderSections(); focusSame('[data-dept="' + id + '"]'); return; }
+    const op = t.closest('[data-ops]');
+    if (op) { state.opsCat = state.opsCat === op.dataset.ops ? null : op.dataset.ops; renderSections(); focusSame('[data-ops="' + op.dataset.ops + '"]'); return; }
+    const go = t.closest('[data-go]');
+    if (go) {
+      const [type, id] = go.dataset.go.split(':');
+      if (type === 'dept') { state.dept = id; state.collapsed.departments = false; renderSections(); goTo('departments'); }
+      else if (type === 'ops') { state.opsCat = id; state.collapsed.ops = false; renderSections(); goTo('ops'); }
+      else if (type === 'section') goTo(id);
+      return;
+    }
+    const gt = t.closest('[data-goto]'); if (gt) { goTo(gt.dataset.goto); return; }
+    const ph = t.closest('[data-placeholder]');
+    if (ph) { state.placeholderHint = state.placeholderHint === ph.dataset.placeholder ? null : ph.dataset.placeholder; renderSections(); renderKpiDetail(); return; }
+  });
+  function focusSame(sel) {
+    const all = Array.from(root.querySelectorAll(sel));
+    const vis = all.find((b) => b.offsetParent);
+    if (vis) vis.focus({ preventScroll: true });
+  }
+
+  // Chart interaction: pointer (mouse hover, touch/pen tap) and keyboard.
+  root.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const hit = e.target.closest('.sp-hit'); const plot = e.target.closest('.sp-plot');
+    if (hit && plot) showTip(plot, Number(hit.dataset.i));
+  });
+  root.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    const hit = e.target.closest('.sp-hit'); const plot = e.target.closest('.sp-plot');
+    if (hit && plot) showTip(plot, Number(hit.dataset.i));
+  });
+  root.addEventListener('pointerout', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const plot = e.target.closest('.sp-plot');
+    if (plot && !plot.contains(e.relatedTarget)) hideTip(plot);
+  });
+  root.addEventListener('keydown', (e) => {
+    const plot = e.target.closest && e.target.closest('.sp-plot');
+    if (!plot || !plot._geom) return;
+    const kind = plot._geom.kind, n = plot._geom.n;
+    let i = state.chartSel[kind];
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      i = i == null ? (e.key === 'ArrowRight' ? 0 : n - 1) : clamp(i + (e.key === 'ArrowRight' ? 1 : -1), 0, n - 1);
+      showTip(plot, i);
+      const p2 = root.querySelector('[data-chart="' + kind + '"]'); if (p2) p2.focus({ preventScroll: true });
+    } else if (e.key === 'Escape') { hideTip(plot); }
+  });
+  // Tap outside a chart clears its tooltip on touch devices.
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') return;
+    root.querySelectorAll('.sp-plot').forEach((p) => { if (!p.contains(e.target) && p._geom && state.chartSel[p._geom.kind] != null) hideTip(p); });
+  });
+
+  /* ========================================================================
+     10. Load, resize, init
+     ======================================================================== */
+  const isCompact = () => document.body.clientWidth < 751;   // matches the 750px container query
+
+  function load() {
+    state.snap = MockPerformanceSource.getSnapshot(state.period, new Date());
+    state.insights = buildInsights(state.snap);
+    if (state.insight && !state.insights.some((i) => i.id === state.insight)) state.insight = null;
+    if (!state.collapsed) {
+      // Mobile: keep the essentials open and fold the rest to cut scrolling.
+      const compact = isCompact();
+      state.collapsed = { attention: false, sales: false, departments: false, ops: compact, workforce: compact, benchmark: compact };
+    }
+    renderHeader();
+    renderPeriods();
+    renderKpis();
+    renderSections();
+    postHeight();
+  }
+
+  let lastW = 0, raf = 0;
+  function onResize() {
+    const w = root.clientWidth;
+    if (Math.abs(w - lastW) < 2) { postHeight(); return; }
+    lastW = w;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => { ['sales', 'cumulative', 'trend'].forEach(drawChart); postHeight(); });
+  }
+  function postHeight() {
+    if (!CONFIG.postHeightMessage || window.parent === window) return;
+    window.parent.postMessage({ type: 'sp-widget-height', height: Math.ceil(document.documentElement.scrollHeight) }, '*');
+  }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(root); else window.addEventListener('resize', onResize);
+
+  // Refresh "today" figures every 15 minutes while the page is open.
+  setInterval(() => { if (state.snap && state.snap.period.current) load(); }, 15 * 60 * 1000);
+
+  load();
+  lastW = root.clientWidth;
+})();
+</script>
+
+</body>
+</html>
